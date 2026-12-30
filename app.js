@@ -576,7 +576,18 @@ restoreShareSnapshot();
    dialog.close();
    try{
     await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
-    const canvas=await html2canvas(document.body,{backgroundColor:'#0d1421',useCORS:true,scale:Math.min(1.25,window.devicePixelRatio||1),windowWidth:document.documentElement.scrollWidth,windowHeight:document.documentElement.scrollHeight,scrollY:0,logging:false});
+    const canvas=await html2canvas(document.body,{
+     backgroundColor:'#0d1421',useCORS:true,scale:Math.min(1.25,window.devicePixelRatio||1),
+     windowWidth:document.documentElement.scrollWidth,windowHeight:document.documentElement.scrollHeight,scrollY:0,logging:false,
+     onclone:clonedDocument=>{
+      // html2canvas can paint the contents of native closed <details> controls.
+      // Remove those contents only from its private capture document; keep each title.
+      clonedDocument.querySelectorAll('details:not([open])').forEach(details=>{
+       const summary=Array.from(details.children).find(child=>child.tagName==='SUMMARY');
+       Array.from(details.childNodes).forEach(child=>{if(child!==summary)child.remove();});
+      });
+     }
+    });
     const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.78));
     if(!blob)throw Error('Could not encode screenshot');
     if(blob.size>3_000_000)throw Error('Screenshot is over 3 MB; please attach a smaller image instead');
