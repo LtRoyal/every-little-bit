@@ -368,10 +368,38 @@ body > .panel:has(> #summary){border:2px solid var(--isk-border)}
 .avatar-zeh-pando{background-image:url("zeh-pando-profile.webp");background-size:410.00000% auto;background-position:2.67281% 53.45622%;}
 .avatar-flower-fallen{background-image:url("flower-fallen-profile.webp");background-size:492.57143% auto;background-position:5.53130% 50.00000%;}
 .avatar-gustav-mannfred{background-image:url("gustav-mannfred-profile.webp");background-size:377.14286% auto;background-position:5.05155% 48.80000%;}
+/* Community Spotlight applications — match the existing feedback controls. */
+.spotlight-apply{padding:4px 0 2px;text-align:center}
+.spotlight-apply p{margin:0 0 9px;font-size:.83rem;line-height:1.4;color:#a7b6cc}
+.spotlight-apply-button{background:#283e5a;border:1px solid #7085a1;width:100%;font-size:.9rem}
+.spotlight-apply-button:hover,.spotlight-apply-button:focus-visible{background:#355477}
+#spotlight-apply-mobile{margin-bottom:16px;padding-bottom:16px;border-bottom:1px solid #35465f}
+#spotlight-apply-mobile .spotlight-apply-button{width:auto}
+#spotlight-apply-mobile[hidden]{display:none!important}
+#spotlight-dialog select{box-sizing:border-box;width:100%;background:#0e1828;border:1px solid #546680;color:white;padding:10px;border-radius:7px;font:inherit}
+#spotlight-dialog .spotlight-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}
+#spotlight-dialog .spotlight-form-grid>div{min-width:0}
+#spotlight-dialog .spotlight-required{color:#a7b6cc;font-size:.8rem;font-weight:400}
+#spotlight-image-preview{display:block;max-width:100%;max-height:170px;object-fit:contain;margin-top:8px;border:1px solid #546680;border-radius:6px}
+#spotlight-image-preview[hidden],#spotlight-image-remove[hidden],#spotlight-status[hidden]{display:none}
+#spotlight-image-remove,#spotlight-close{background:#283e5a;border:1px solid #7085a1}
+#spotlight-image-remove{margin-top:7px}
+#spotlight-status{overflow-wrap:anywhere;white-space:pre-wrap}
+#spotlight-status.good{color:#a1e6b3}
+#spotlight-status.bad{color:#ffb4a9}
+#spotlight-dialog .bug-check{align-items:flex-start;line-height:1.45}
+#spotlight-dialog .bug-check input{flex:none;margin-top:.25em}
+#spotlight-dialog .hint.note{margin:5px 0 9px}
+#spotlight-dialog .spotlight-honeypot{position:absolute;left:-10000px;width:1px;height:1px;overflow:hidden}
+@media(max-width:480px){#spotlight-dialog .spotlight-form-grid{grid-template-columns:1fr}}
 </style></head><body>
 <aside class="community-spotlight" aria-label="Community Spotlight"><h2>COMMUNITY SPOTLIGHT</h2><div class="spotlight-list">
 <details class="spotlight-entry"><summary><div class="spotlight-artists-preview" aria-hidden="true"><img src="lloyd-george-banner.png" alt="" loading="lazy"><img src="riff-studios-banner.png" alt="" loading="lazy"><img src="rixx-javix-banner.webp" alt="" loading="lazy"></div><div class="spotlight-brief"><span class="spotlight-brief-text"><span class="spotlight-name">Licensed EVE Artists</span><span class="spotlight-teaser">Decorate Your Battlestation Today With Official Artwork</span></span><span class="spotlight-arrow" aria-hidden="true"></span></div></summary><div class="spotlight-expanded"><p>Bring New Eden to your battlestation with artwork from EVE artists. Explore beautiful watercolour scenes, detailed ship illustrations and technical designs inspired by the EVE universe.</p><div class="spotlight-artist-links"><a href="https://www.lloydgeorge.art" target="_blank" rel="noopener noreferrer"><img src="lloyd-george-banner.png" alt="Watercolour Art of Lloyd George banner" loading="lazy"><span class="artist-link-copy"><strong>Lloyd George Art</strong><span>Watercolour paintings capturing the beauty of New Eden.</span></span></a><a href="https://www.etsy.com/shop/RiffStudios?section_id=38551999" target="_blank" rel="noopener noreferrer"><img src="riff-studios-banner.png" alt="Riff Studios technical line art banner" loading="lazy"><span class="artist-link-copy"><strong>Riff Studios</strong><span>Technical line art and detailed illustrations of ships and weapons from EVE Online and DUST 514.</span></span></a><a href="https://www.etsy.com/shop/RixxJavixStudio" target="_blank" rel="noopener noreferrer"><img src="rixx-javix-banner.webp" alt="Rixx Javix Studio banner" loading="lazy"><span class="artist-link-copy"><strong>Rixx Javix Studio</strong><span>Officially licensed EVE Online artwork by EVE Partner and Polaris Award winner Rixx Javix.</span></span></a></div></div></details>
 <details class="spotlight-entry" id="content-creators"><summary><div class="creator-preview" aria-hidden="true"><span class="creator-avatar avatar-erst" aria-hidden="true"></span><span class="creator-avatar avatar-lynne-rankin" aria-hidden="true"></span><span class="creator-avatar avatar-markee-dragon" aria-hidden="true"></span><span class="creator-avatar avatar-officer-vinne" aria-hidden="true"></span><span class="creator-avatar avatar-zeh-pando" aria-hidden="true"></span><span class="creator-avatar avatar-flower-fallen" aria-hidden="true"></span><span class="creator-avatar avatar-gustav-mannfred" aria-hidden="true"></span></div><div class="spotlight-brief"><span class="spotlight-brief-text"><span class="spotlight-name">Content Creators</span><span class="spotlight-teaser">Videos, live streams and guides across New Eden</span></span><span class="spotlight-arrow" aria-hidden="true"></span></div></summary><div class="spotlight-expanded creator-list"><div class="creator-card"><div class="creator-identity"><span class="creator-avatar avatar-erst" aria-hidden="true"></span><div class="creator-copy"><strong>Erst</strong><span>EVE Online live streams, gameplay and updated guides.</span></div></div><div class="creator-platforms"><a class="creator-platform creator-platform-website" href="https://wiki.erst.live" target="_blank" rel="noopener noreferrer" aria-label="Erst on Website">Website</a><a class="creator-platform creator-platform-twitch" href="https://www.twitch.tv/erst" target="_blank" rel="noopener noreferrer" aria-label="Erst on Twitch">Twitch</a></div></div><div class="creator-card"><div class="creator-identity"><span class="creator-avatar avatar-lynne-rankin" aria-hidden="true"></span><div class="creator-copy"><strong>Lynne Rankin</strong><span>EVE Online, space games and guides from an EVE Partner.</span></div></div><div class="creator-platforms"><a class="creator-platform creator-platform-youtube" href="https://www.youtube.com/@lynnerankin" target="_blank" rel="noopener noreferrer" aria-label="Lynne Rankin on YouTube">YouTube</a><a class="creator-platform creator-platform-twitch" href="https://www.twitch.tv/lynnerankin" target="_blank" rel="noopener noreferrer" aria-label="Lynne Rankin on Twitch">Twitch</a></div></div><div class="creator-card"><div class="creator-identity"><span class="creator-avatar avatar-markee-dragon" aria-hidden="true"></span><div class="creator-copy"><strong>Markee Dragon</strong><span>EVE Online gameplay, live streams and gaming industry coverage.</span></div></div><div class="creator-platforms"><a class="creator-platform creator-platform-youtube" href="https://www.youtube.com/@markeedragon" target="_blank" rel="noopener noreferrer" aria-label="Markee Dragon on YouTube">YouTube</a><a class="creator-platform creator-platform-twitch" href="https://www.twitch.tv/markeedragon" target="_blank" rel="noopener noreferrer" aria-label="Markee Dragon on Twitch">Twitch</a></div></div><div class="creator-card"><div class="creator-identity"><span class="creator-avatar avatar-officer-vinne" aria-hidden="true"></span><div class="creator-copy"><strong>Officer Vinne</strong><span>EVE Online wormhole police roleplay, patrols and space cop shenanigans.</span></div></div><div class="creator-platforms"><a class="creator-platform creator-platform-twitch" href="https://www.twitch.tv/officervinne" target="_blank" rel="noopener noreferrer" aria-label="Officer Vinne on Twitch">Twitch</a></div></div><div class="creator-card"><div class="creator-identity"><span class="creator-avatar avatar-zeh-pando" aria-hidden="true"></span><div class="creator-copy"><strong>zeh Pando</strong><span>EVE Online fleet commanding, large-scale PvP and stream highlights.</span></div></div><div class="creator-platforms"><a class="creator-platform creator-platform-youtube" href="https://www.youtube.com/@zehpando" target="_blank" rel="noopener noreferrer" aria-label="zeh Pando on YouTube">YouTube</a><a class="creator-platform creator-platform-twitch" href="https://www.twitch.tv/zehpando" target="_blank" rel="noopener noreferrer" aria-label="zeh Pando on Twitch">Twitch</a></div></div><div class="creator-card"><div class="creator-identity"><span class="creator-avatar avatar-flower-fallen" aria-hidden="true"></span><div class="creator-copy"><strong>Flower Fallen</strong><span>Expert solo PvP, skilled piloting and combat highlights from across New Eden.</span></div></div><div class="creator-platforms"><a class="creator-platform creator-platform-youtube" href="https://www.youtube.com/@flowerfallen" target="_blank" rel="noopener noreferrer" aria-label="Flower Fallen on YouTube">YouTube</a><a class="creator-platform creator-platform-twitch" href="https://www.twitch.tv/theflowerfallen" target="_blank" rel="noopener noreferrer" aria-label="Flower Fallen on Twitch">Twitch</a></div></div><div class="creator-card"><div class="creator-identity"><span class="creator-avatar avatar-gustav-mannfred" aria-hidden="true"></span><div class="creator-copy"><strong>Gustav Mannfred</strong><span>EVE Online guides, Abyssal PvE and solo PvP content.</span></div></div><div class="creator-platforms"><a class="creator-platform creator-platform-youtube" href="https://www.youtube.com/@GustavMannfred" target="_blank" rel="noopener noreferrer" aria-label="Gustav Mannfred on YouTube">YouTube</a><a class="creator-platform creator-platform-twitch" href="https://www.twitch.tv/gustav_mannfred" target="_blank" rel="noopener noreferrer" aria-label="Gustav Mannfred on Twitch">Twitch</a></div></div></div></details>
+</div>
+<div class="spotlight-apply">
+  <p>Want to be featured in the Community Spotlight?</p>
+  <button class="spotlight-apply-button" id="spotlight-apply-open" type="button" aria-haspopup="dialog">Apply to be Featured</button>
 </div></aside>
 <script>/* Spotlight only: expanding one entry closes the others. */
 document.querySelector('.spotlight-list').addEventListener('toggle',event=>{
@@ -444,6 +472,10 @@ document.querySelector('.spotlight-list').addEventListener('toggle',event=>{
 
 
 <footer class="panel bug-footer" aria-label="Feedback">
+ <div id="spotlight-apply-mobile" class="spotlight-apply">
+  <p>Want to be featured in the Community Spotlight?</p>
+  <button class="spotlight-apply-button" type="button" aria-haspopup="dialog">Apply to be Featured</button>
+ </div>
  <p class="hint note">Found a problem with Every Little Bit?</p>
  <button id="bug-open" type="button">🐛 Report Bug</button>
 </footer>
@@ -463,6 +495,46 @@ document.querySelector('.spotlight-list').addEventListener('toggle',event=>{
   <label class="bug-check" for="bug-consent"><input type="checkbox" id="bug-consent" required> I have reviewed the report and any screenshot and agree to send them.</label>
   <p id="bug-status" class="hint note" role="status" hidden></p>
   <div class="bug-actions"><button type="submit" id="bug-send">Send Bug Report</button><button type="button" id="bug-close">Cancel</button></div>
+ </form>
+</dialog>
+<dialog id="spotlight-dialog" class="bug-dialog" aria-labelledby="spotlight-title">
+ <form id="spotlight-form">
+  <h2 id="spotlight-title">Community Spotlight Application</h2>
+  <p class="hint note">Tell us about your EVE Online content or artwork. Applications are reviewed manually before anyone is featured.</p>
+  <div class="spotlight-form-grid">
+   <div>
+    <label for="spotlight-name">Creator / business name</label>
+    <input id="spotlight-name" name="name" required maxlength="100" autocomplete="organization">
+   </div>
+   <div>
+    <label for="spotlight-category">Category</label>
+    <select id="spotlight-category" name="category" required>
+     <option value="" disabled selected>Select a category</option>
+     <option value="Licensed EVE Artists">Licensed EVE Artists</option>
+     <option value="Content Creators">Content Creators</option>
+    </select>
+   </div>
+  </div>
+  <label for="spotlight-youtube">YouTube <span class="spotlight-required">(optional)</span></label>
+  <input id="spotlight-youtube" name="youtube" type="url" maxlength="500" placeholder="https://www.youtube.com/@yourchannel">
+  <label for="spotlight-twitch">Twitch <span class="spotlight-required">(optional)</span></label>
+  <input id="spotlight-twitch" name="twitch" type="url" maxlength="500" placeholder="https://www.twitch.tv/yourchannel">
+  <label for="spotlight-website">Website / store <span class="spotlight-required">(optional)</span></label>
+  <input id="spotlight-website" name="website" type="url" maxlength="500" placeholder="https://yourwebsite.com">
+  <p class="hint note">Please include at least one link.</p>
+  <label for="spotlight-description">Short description</label>
+  <textarea id="spotlight-description" name="description" required minlength="10" maxlength="1000" placeholder="Tell us what you create and how it relates to EVE Online."></textarea>
+  <label for="spotlight-contact">Contact details</label>
+  <input id="spotlight-contact" name="contact" required maxlength="150" placeholder="Discord username or email address">
+  <label for="spotlight-image">Profile icon or banner <span class="spotlight-required">(optional)</span></label>
+  <input id="spotlight-image" name="image" type="file" accept="image/png,image/jpeg,image/webp">
+  <p id="spotlight-image-status" class="hint note" role="status">PNG, JPEG or WebP, up to 3 MB.</p>
+  <img id="spotlight-image-preview" alt="Image to be attached to your application" hidden>
+  <button type="button" id="spotlight-image-remove" hidden>Remove image</button>
+  <div class="spotlight-honeypot" aria-hidden="true"><label for="spotlight-company-url">Leave empty</label><input id="spotlight-company-url" name="company_url" tabindex="-1" autocomplete="off"></div>
+  <label class="bug-check" for="spotlight-consent"><input type="checkbox" id="spotlight-consent" name="consent" value="yes" required> I agree to send my application, contact details and optional image to the Every Little Bit team's private Discord channel for review.</label>
+  <p id="spotlight-status" class="hint note" role="status" aria-live="polite" hidden></p>
+  <div class="bug-actions"><button type="submit" id="spotlight-send">Submit Application</button><button type="button" id="spotlight-close">Cancel</button></div>
  </form>
 </dialog>
 <script>
@@ -518,6 +590,8 @@ document.querySelector('.spotlight-list').addEventListener('toggle',event=>{
     const pageEdge=12, calculatorGap=48, minWidth=190, maxWidth=360;
     const gutterRight=rect.left-calculatorGap;
     const gutterWidth=gutterRight-pageEdge;
+    const mobileApply=document.getElementById('spotlight-apply-mobile');
+    if(mobileApply)mobileApply.hidden=gutterWidth>=minWidth;
     if(gutterWidth<minWidth){sidebar.style.display='none';return;}
     const width=Math.min(maxWidth,gutterWidth);
     const left=pageEdge+(gutterWidth-width)/2;
@@ -551,6 +625,6 @@ document.querySelector('.spotlight-list').addEventListener('toggle',event=>{
   schedulePosition();
 })();
 </script>
-<script src="app.js?v=20261230-inline-guides" defer></script><!-- Cloudflare Web Analytics: page views and visits -->
+<script src="app.js?v=20261230-spotlight-application" defer></script><!-- Cloudflare Web Analytics: page views and visits -->
 <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"096987d7c9c546278eb214b837677eee"}'></script>
 </body></html>

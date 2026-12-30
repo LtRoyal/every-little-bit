@@ -753,3 +753,90 @@ restoreShareSnapshot();
   finally{button.disabled=false;}
  });
 })();
+
+// Community Spotlight applications: a separate Worker route, never a public webhook.
+(function initSpotlightApplications(){
+ const dialog=$('spotlight-dialog'),form=$('spotlight-form');
+ if(!dialog||!form)return;
+ const status=$('spotlight-status'),send=$('spotlight-send'),close=$('spotlight-close');
+ const image=$('spotlight-image'),preview=$('spotlight-image-preview'),imageStatus=$('spotlight-image-status'),remove=$('spotlight-image-remove');
+ const links=['youtube','twitch','website'].map(key=>$('spotlight-'+key));
+ let previewUrl=null,sending=false,submitted=false,openedBy=null;
+ function message(text,kind=''){
+  status.hidden=false;status.textContent=text;status.classList.toggle('good',kind==='good');status.classList.toggle('bad',kind==='bad');
+ }
+ function clearImage(){
+  image.value='';image.setCustomValidity('');
+  if(previewUrl)URL.revokeObjectURL(previewUrl);
+  previewUrl=null;preview.removeAttribute('src');preview.hidden=true;remove.hidden=true;
+  imageStatus.textContent='PNG, JPEG or WebP, up to 3 MB.';
+ }
+ function resetForm(){
+  form.reset();links.forEach(input=>input.setCustomValidity(''));clearImage();
+  status.hidden=true;status.textContent='';status.classList.remove('good','bad');
+  submitted=false;send.disabled=false;close.textContent='Cancel';
+ }
+ function validLink(value){
+  if(!/^https?:\/\//i.test(value)||/[\s\u0000-\u001f\u007f<>\[\]\\]/u.test(value))return false;
+  try{const url=new URL(value);return ['https:','http:'].includes(url.protocol)&&!!url.hostname&&!url.username&&!url.password;}
+  catch{return false;}
+ }
+ function validateLinks(){
+  links.forEach(input=>input.setCustomValidity(''));
+  if(!links.some(input=>input.value.trim())){links[0].setCustomValidity('Please include at least one creator link.');return false;}
+  for(const input of links)if(input.value.trim()&&!validLink(input.value.trim())){input.setCustomValidity('Please enter a valid HTTP or HTTPS website link.');return false;}
+  return true;
+ }
+ links.forEach(input=>input.addEventListener('input',()=>links.forEach(link=>link.setCustomValidity(''))));
+ document.querySelectorAll('.spotlight-apply-button').forEach(button=>button.addEventListener('click',()=>{
+  if(dialog.open)return;
+  if(submitted)resetForm();
+  openedBy=button;dialog.showModal();
+ }));
+ close.addEventListener('click',()=>{if(!sending)dialog.close();});
+ dialog.addEventListener('cancel',event=>{if(sending)event.preventDefault();});
+ dialog.addEventListener('close',()=>{if(openedBy?.getClientRects().length)openedBy.focus();});
+ image.addEventListener('change',()=>{
+  if(previewUrl)URL.revokeObjectURL(previewUrl);
+  previewUrl=null;preview.hidden=true;preview.removeAttribute('src');remove.hidden=true;
+  image.setCustomValidity('');
+  const file=image.files[0];
+  if(!file){clearImage();return;}
+  if(!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size<1||file.size>3_000_000){
+   clearImage();imageStatus.textContent='Image not attached. Please choose a PNG, JPEG or WebP image up to 3 MB.';return;
+  }
+  previewUrl=URL.createObjectURL(file);preview.src=previewUrl;preview.hidden=false;remove.hidden=false;
+  imageStatus.textContent='Image attached. Review the preview before submitting.';
+ });
+ remove.addEventListener('click',clearImage);
+ form.addEventListener('submit',async event=>{
+  event.preventDefault();
+  if(sending||submitted)return;
+  if(!validateLinks()){form.reportValidity();return;}
+  const data=new FormData(form);
+  for(const key of ['name','description','contact','youtube','twitch','website'])data.set(key,String(data.get(key)||'').trim());
+  if(!data.get('name')||data.get('description').length<10||!data.get('contact')){
+   message('Please provide your creator name, a short description of at least 10 characters, and contact details.','bad');return;
+  }
+  if(!image.files.length)data.delete('image');
+  sending=true;send.disabled=true;close.disabled=true;
+  message('Sending your application…');
+  const fields=Array.from(form.elements).filter(el=>el!==send&&el!==close);
+  fields.forEach(el=>el.disabled=true);
+  try{
+   const response=await fetch(SNAPSHOT_API+'/spotlight-applications',{method:'POST',body:data,signal:AbortSignal.timeout(30000)});
+   let result=null;try{result=await response.json();}catch{}
+   if(!response.ok||result?.ok!==true){
+    const reason=typeof result?.error==='string'?result.error:'The application service is unavailable.';
+    throw Error(reason);
+   }
+   submitted=true;form.reset();clearImage();close.textContent='Close';
+   message('Application sent successfully. Thank you! Your application will be reviewed before being featured. o7','good');
+  }catch(error){
+   const detail=error.name==='TimeoutError'?'The request timed out; delivery could not be confirmed.':error.message;
+   message('Could not confirm your application: '+detail+' Please try again later.','bad');
+  }finally{
+   sending=false;send.disabled=submitted;close.disabled=false;fields.forEach(el=>el.disabled=false);
+  }
+ });
+})();
