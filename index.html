@@ -260,6 +260,16 @@ body > .panel:has(> #summary){border:2px solid var(--isk-border)}
   font-weight:700;
   line-height:1.5;
 }
+/* Combined recommended return and verified percentage uplift. */
+#summary .summary-grid > .summary-card.recommended-total{grid-column:1/-1;order:3;border-color:#53617a}
+#summary .summary-card.recommended-total .summary-label{display:flex;flex-direction:column;gap:5px}
+#summary .summary-card.recommended-total .summary-card-heading{color:#e9eff9}
+#summary .summary-card.recommended-total .summary-value{color:#f1f3f8;font-size:clamp(1.45rem,3.2vw,2.1rem)}
+#summary .summary-grid > .summary-card.gain-return{order:4}
+#summary .summary-grid > .summary-heading.alternatives{order:5}
+#summary .summary-grid > .summary-card.all-sold{order:6}
+#summary .summary-grid > .summary-card.all-melt{order:7}
+#summary .summary-gain-percent{font-family:"Shentox Site",system-ui,Arial,sans-serif;font-size:1rem;font-weight:600;color:#a1e6b3;margin-top:8px;line-height:1.4;overflow-wrap:anywhere}
 /* Keep the orange dropdown styled even when loading a frozen snapshot, before any calculation. */
  #elb-nobuy-toggle{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:0;border:0;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer}
  #noBuyPanel h2{font-size:1.25rem;line-height:1.35}
@@ -341,7 +351,7 @@ document.querySelectorAll('.spotlight-entry').forEach(entry=>entry.addEventListe
   const addHeadings=()=>{
     const grid=summary.querySelector('.summary-grid');
     if(!grid || grid.querySelectorAll(':scope > .summary-card').length < 5)return;
-     grid.querySelectorAll(':scope > .summary-card').forEach((card,i)=>{card.classList.add(['sell-return','melt-return','all-melt','all-sold','gain-return'][i])});
+     grid.querySelectorAll(':scope > .summary-card').forEach((card,i)=>{const role=['sell-return','melt-return','all-melt','all-sold','gain-return','recommended-total'][i];if(role&&!card.classList.contains(role))card.classList.add(role)});
     if(!grid.querySelector(':scope > .summary-heading.recommended')){
       const heading=document.createElement('div');
       heading.className='summary-heading recommended';
@@ -429,6 +439,6 @@ document.querySelectorAll('.spotlight-entry').forEach(entry=>entry.addEventListe
   schedulePosition();
 })();
 </script>
-<script src="app.js?v=20261230-unable-to-value" defer></script><!-- Cloudflare Web Analytics: page views and visits -->
+<script src="app.js?v=20261230-summary-statistics" defer></script><!-- Cloudflare Web Analytics: page views and visits -->
 <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"096987d7c9c546278eb214b837677eee"}'></script>
 </body></html>

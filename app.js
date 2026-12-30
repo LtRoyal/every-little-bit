@@ -149,6 +149,10 @@ function render(){
  const leftoverTotal=valued.filter(x=>x.action==='REPROCESS').reduce((s,x)=>s+(x.leftoverValue||0),0);
  const sellTotal=valued.filter(x=>x.action==='SELL').reduce((s,x)=>s+x.best,0)+leftoverTotal;
  const meltTotal=valued.filter(x=>x.action==='REPROCESS').reduce((s,x)=>s+x.meltValue,0);
+ const recommendedTotal=sellTotal+meltTotal;
+ // Compare verified extra ISK with the same items' direct-sale baseline.
+ // Missing/insufficient buy orders cannot establish a percentage gain.
+ const gainPercent=total>0&&Number.isFinite(extra/total*100)?extra/total*100:null;
  const meltVerified=results.filter(x=>x.meltValue!=null && x.meltValuationComplete===true);
  const sellOnlyCount=results.filter(x=>x.sellOnly).length;
  const meltMissing=results.filter(x=>!x.sellOnly && (x.meltValue==null || x.meltValuationComplete!==true));
@@ -165,20 +169,27 @@ function render(){
   {label:'ISK made from melting',value:isk(meltTotal),icon:'reprocess-icon.png'},
   {label:allMeltKnown?(sellOnlyCount?'Total ISK if all meltable items were melted':'Total ISK if everything was melted'):'Verified partial all-melt ISK',value:meltVerified.length?isk(allMeltTotal):'Unavailable',icon:'reprocess-icon.png'},
   {label:'Total potential ISK if everything was sold',value:isk(total),icon:'sell-icon.png'},
-  {label:'Extra ISK made using Every Little Bit',value:isk(extra),kind:'gain'}
+  {label:'Extra ISK made using Every Little Bit',value:isk(extra),kind:'gain'},
+  {label:'Combined selling and reprocessing returns'+(valued.length<results.length?' (valued items only)':''),value:valued.length?isk(recommendedTotal):'Unavailable',kind:'recommended-total'}
  ];
  const grid=document.createElement('div');grid.className='summary-grid';
  for(const {label,value,kind,icon} of cards){
-  const card=document.createElement('div');card.className='summary-card';
+  const card=document.createElement('div');card.className='summary-card'+(kind==='recommended-total'?' recommended-total':'');
   const title=document.createElement('div');title.className='summary-label'+(icon?' with-icon':'');
   if(icon){const img=document.createElement('img');img.src=icon;img.alt='';img.setAttribute('aria-hidden','true');title.append(img)}
-  const headingText=kind==='gain'?'EXTRA POTENTIAL ISK':label==='ISK made from selling (incl. leftovers)'?'Better to SELL':label==='ISK made from melting'?'Better to REPROCESS':null;
+  const headingText=kind==='recommended-total'?'TOTAL RECOMMENDED RETURN':kind==='gain'?'EXTRA POTENTIAL ISK':label==='ISK made from selling (incl. leftovers)'?'Better to SELL':label==='ISK made from melting'?'Better to REPROCESS':null;
   if(headingText){
-   const heading=document.createElement('span');heading.className='summary-card-heading '+(kind==='gain'?'bonus-heading':label.includes('selling')?'sell-heading':'reprocess-heading');heading.textContent=headingText;title.append(heading);
+   const heading=document.createElement('span');heading.className='summary-card-heading '+(kind==='recommended-total'?'recommended-total-heading':kind==='gain'?'bonus-heading':label.includes('selling')?'sell-heading':'reprocess-heading');heading.textContent=headingText;title.append(heading);
    const subtitle=document.createElement('span');subtitle.className='summary-card-subtitle';subtitle.textContent=label;title.append(subtitle);
   }else{const titleText=document.createElement('span');titleText.textContent=label;title.append(titleText);}
   const amount=document.createElement('div');amount.className='summary-value'+(kind?' '+kind:'');amount.textContent=value;
-  card.append(title,amount);grid.append(card);
+  card.append(title,amount);
+  if(kind==='gain'){
+   const percent=document.createElement('div');percent.className='summary-gain-percent';
+   percent.textContent=gainPercent===null?'Percentage unavailable — no verified sell value':(gainPercent>0?'+':'')+gainPercent.toLocaleString('en-GB',{minimumFractionDigits:2,maximumFractionDigits:2})+'% compared to selling '+(comparable.length===results.length?'everything':'items with verified buy prices');
+   card.append(percent);
+  }
+  grid.append(card);
  }
  summary.append(grid);
  const meltNote=document.createElement('p');meltNote.className='hint note';
