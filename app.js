@@ -270,18 +270,18 @@ function render(){
 function ensureCalculationProgress(){
  let panel=$('elb-progress');if(panel)return panel;
  const style=document.createElement('style');style.textContent=`
- #elb-progress{margin:12px 0;padding:15px 17px;border:1px solid #b98536;border-radius:12px;background:#192437;color:#e9edf5}
+ #elb-progress{margin:12px 0;padding:15px 17px;border:1px solid #287EB7;border-radius:12px;background:#1B2635;color:#F2F3F4}
  #elb-progress[hidden]{display:none!important}
- #elb-progress .elb-progress-title{font-weight:700;color:#ffb45e;margin-bottom:6px}
- #elb-progress .elb-progress-description{font-size:.92em;line-height:1.5;color:#c5d1e1;margin-bottom:12px}
- #elb-progress .elb-progress-track{height:11px;border-radius:99px;background:#354154;overflow:hidden}
- #elb-progress .elb-progress-fill{height:100%;width:0%;background:linear-gradient(90deg,#c48729,#ffd078);border-radius:99px;transition:width .2s ease}
- #elb-progress .elb-progress-count{margin-top:8px;text-align:right;font-variant-numeric:tabular-nums;font-size:.86em;color:#c5d1e1}
+ #elb-progress .elb-progress-title{font-weight:700;color:#32C9E6;margin-bottom:6px}
+ #elb-progress .elb-progress-description{font-size:.92em;line-height:1.5;color:#D1D6DD;margin-bottom:12px}
+ #elb-progress .elb-progress-track{height:11px;border-radius:99px;background:#3C5065;overflow:hidden}
+ #elb-progress .elb-progress-fill{height:100%;width:0%;background:linear-gradient(90deg,#176BBC,#32C9E6);border-radius:99px;transition:width .2s ease}
+ #elb-progress .elb-progress-count{margin-top:8px;text-align:right;font-variant-numeric:tabular-nums;font-size:.86em;color:#D1D6DD}
  #elb-nobuy-toggle{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:0;border:0;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer}
  #noBuyPanel h2{font-size:1.25rem;line-height:1.35}
  #elb-nobuy-toggle .elb-chevron{display:inline-block;width:9px;height:9px;flex:none;margin-right:4px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);transition:transform .15s ease}
  #elb-nobuy-toggle[aria-expanded=true] .elb-chevron{transform:rotate(225deg)}
- #elb-nobuy-toggle:focus-visible{outline:2px solid #ffb45e;outline-offset:5px;border-radius:4px}
+ #elb-nobuy-toggle:focus-visible{outline:2px solid #FFAB68;outline-offset:5px;border-radius:4px}
  `;document.head.append(style);
  panel=document.createElement('div');panel.id='elb-progress';panel.hidden=true;panel.setAttribute('role','group');panel.setAttribute('aria-label','Calculation progress');
  panel.innerHTML='<div class="elb-progress-title">Calculating your loot’s value…</div><div class="elb-progress-description">Larger inventories may take a little longer to process. Every Little Bit is checking Jita 4-4 buy orders and reprocessing values to help you get the most ISK from your loot.</div><div class="elb-progress-track" role="progressbar" aria-label="Items checked" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="elb-progress-fill"></div></div><div class="elb-progress-count">0 / 0 items checked</div>';
@@ -703,7 +703,7 @@ restoreShareSnapshot();
    try{
     await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
     const canvas=await html2canvas(document.body,{
-     backgroundColor:'#0d1421',useCORS:true,scale:Math.min(1.25,window.devicePixelRatio||1),
+     backgroundColor:'#0C1118',useCORS:true,scale:Math.min(1.25,window.devicePixelRatio||1),
      windowWidth:document.documentElement.scrollWidth,windowHeight:document.documentElement.scrollHeight,scrollY:0,logging:false,
      onclone:clonedDocument=>{
       // html2canvas can paint the contents of native closed <details> controls.
