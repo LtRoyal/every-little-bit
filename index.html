@@ -392,6 +392,21 @@ body > .panel:has(> #summary){border:2px solid var(--isk-border)}
 #spotlight-dialog .hint.note{margin:5px 0 9px}
 #spotlight-dialog .spotlight-honeypot{position:absolute;left:-10000px;width:1px;height:1px;overflow:hidden}
 @media(max-width:480px){#spotlight-dialog .spotlight-form-grid{grid-template-columns:1fr}}
+/* Useful websites: mirrored right gutter on wide screens; in-flow links on narrow screens. */
+.useful-websites{box-sizing:border-box;color:#e9eff9;margin:22px 0 14px}
+.useful-websites h2{font-size:1rem;text-align:center;margin:0 0 12px;letter-spacing:.06em}
+.useful-website-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px}
+.useful-website-card{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0;box-sizing:border-box;background:#182336;border:1px solid #35465f;border-radius:10px;color:#e9eff9;text-decoration:none;padding:11px 12px;transition:background-color .15s ease,border-color .15s ease}
+.useful-website-card:hover,.useful-website-card:focus-visible{background:#202e43;border-color:#52647d}
+.useful-website-card:focus-visible{outline:2px solid #8cb9ed;outline-offset:2px}
+.useful-website-copy{display:flex;flex-direction:column;gap:4px;min-width:0}
+.useful-website-name{font-size:1rem;font-weight:700;line-height:1.25;overflow-wrap:anywhere}
+.useful-website-description{font-size:.875rem;color:#a7b6cc;line-height:1.3;overflow-wrap:anywhere}
+.useful-website-arrow{flex:none;color:#a7b6cc;font-size:1.15rem;line-height:1;margin-right:3px}
+.useful-websites[data-sidebar="true"]{margin:0;overscroll-behavior:contain;scrollbar-gutter:stable}
+.useful-websites[data-sidebar="true"] .useful-website-list{grid-template-columns:minmax(0,1fr)}
+.useful-websites-apply{margin-top:8px}
+@media(prefers-reduced-motion:reduce){.useful-website-card{transition:none}}
 </style></head><body>
 <aside class="community-spotlight" aria-label="Community Spotlight"><h2>COMMUNITY SPOTLIGHT</h2><div class="spotlight-list">
 <details class="spotlight-entry"><summary><div class="spotlight-artists-preview" aria-hidden="true"><img src="lloyd-george-banner.png" alt="" loading="lazy"><img src="riff-studios-banner.png" alt="" loading="lazy"><img src="rixx-javix-banner.webp" alt="" loading="lazy"></div><div class="spotlight-brief"><span class="spotlight-brief-text"><span class="spotlight-name">Licensed EVE Artists</span><span class="spotlight-teaser">Decorate Your Battlestation Today With Official Artwork</span></span><span class="spotlight-arrow" aria-hidden="true"></span></div></summary><div class="spotlight-expanded"><p>Bring New Eden to your battlestation with artwork from EVE artists. Explore beautiful watercolour scenes, detailed ship illustrations and technical designs inspired by the EVE universe.</p><div class="spotlight-artist-links"><a href="https://www.lloydgeorge.art" target="_blank" rel="noopener noreferrer"><img src="lloyd-george-banner.png" alt="Watercolour Art of Lloyd George banner" loading="lazy"><span class="artist-link-copy"><strong>Lloyd George Art</strong><span>Watercolour paintings capturing the beauty of New Eden.</span></span></a><a href="https://www.etsy.com/shop/RiffStudios?section_id=38551999" target="_blank" rel="noopener noreferrer"><img src="riff-studios-banner.png" alt="Riff Studios technical line art banner" loading="lazy"><span class="artist-link-copy"><strong>Riff Studios</strong><span>Technical line art and detailed illustrations of ships and weapons from EVE Online and DUST 514.</span></span></a><a href="https://www.etsy.com/shop/RixxJavixStudio" target="_blank" rel="noopener noreferrer"><img src="rixx-javix-banner.webp" alt="Rixx Javix Studio banner" loading="lazy"><span class="artist-link-copy"><strong>Rixx Javix Studio</strong><span>Officially licensed EVE Online artwork by EVE Partner and Polaris Award winner Rixx Javix.</span></span></a></div></div></details>
@@ -471,6 +486,22 @@ document.querySelector('.spotlight-list').addEventListener('toggle',event=>{
 
 
 
+<aside class="useful-websites" aria-label="Useful Websites">
+ <h2>USEFUL WEBSITES</h2>
+ <div class="useful-website-list">
+  <a class="useful-website-card" href="https://wiki.eveuniversity.org/Main_Page" target="_blank" rel="noopener noreferrer"><span class="useful-website-copy"><strong class="useful-website-name">EVE University Wiki</strong><span class="useful-website-description">Guides, tutorials and game mechanics</span></span><span class="useful-website-arrow" aria-hidden="true">↗</span></a>
+  <a class="useful-website-card" href="https://zkillboard.com/" target="_blank" rel="noopener noreferrer"><span class="useful-website-copy"><strong class="useful-website-name">zKillboard</strong><span class="useful-website-description">Killmails and PvP statistics</span></span><span class="useful-website-arrow" aria-hidden="true">↗</span></a>
+  <a class="useful-website-card" href="https://evemaps.dotlan.net/" target="_blank" rel="noopener noreferrer"><span class="useful-website-copy"><strong class="useful-website-name">DOTLAN</strong><span class="useful-website-description">Regional maps and navigation</span></span><span class="useful-website-arrow" aria-hidden="true">↗</span></a>
+  <a class="useful-website-card" href="https://everef.net/" target="_blank" rel="noopener noreferrer"><span class="useful-website-copy"><strong class="useful-website-name">EVE Ref</strong><span class="useful-website-description">Item and game information</span></span><span class="useful-website-arrow" aria-hidden="true">↗</span></a>
+  <a class="useful-website-card" href="https://www.fuzzwork.co.uk/" target="_blank" rel="noopener noreferrer"><span class="useful-website-copy"><strong class="useful-website-name">Fuzzwork</strong><span class="useful-website-description">Industry and market tools</span></span><span class="useful-website-arrow" aria-hidden="true">↗</span></a>
+  <a class="useful-website-card" href="https://janice.e-351.com/" target="_blank" rel="noopener noreferrer"><span class="useful-website-copy"><strong class="useful-website-name">Janice</strong><span class="useful-website-description">Item and fleet appraisals</span></span><span class="useful-website-arrow" aria-hidden="true">↗</span></a>
+  <a class="useful-website-card" href="https://localthreat.xyz/" target="_blank" rel="noopener noreferrer"><span class="useful-website-copy"><strong class="useful-website-name">Local Threat</strong><span class="useful-website-description">Local pilot intelligence and threat assessment</span></span><span class="useful-website-arrow" aria-hidden="true">↗</span></a>
+ </div>
+ <div class="spotlight-apply useful-websites-apply">
+  <p>Want your website to be featured?</p>
+  <button class="spotlight-apply-button" id="useful-websites-apply-open" data-spotlight-category="Useful Websites" type="button" aria-haspopup="dialog">Apply to be Featured</button>
+ </div>
+</aside>
 <footer class="panel bug-footer" aria-label="Feedback">
  <div id="spotlight-apply-mobile" class="spotlight-apply">
   <p>Want to be featured in the Community Spotlight?</p>
@@ -500,10 +531,10 @@ document.querySelector('.spotlight-list').addEventListener('toggle',event=>{
 <dialog id="spotlight-dialog" class="bug-dialog" aria-labelledby="spotlight-title">
  <form id="spotlight-form">
   <h2 id="spotlight-title">Community Spotlight Application</h2>
-  <p class="hint note">Tell us about your EVE Online content or artwork. Applications are reviewed manually before anyone is featured.</p>
+  <p class="hint note">Tell us about your EVE Online content, artwork or website. Applications are reviewed manually before anyone is featured.</p>
   <div class="spotlight-form-grid">
    <div>
-    <label for="spotlight-name">Creator / business name</label>
+    <label for="spotlight-name" id="spotlight-name-label">Creator / business name</label>
     <input id="spotlight-name" name="name" required maxlength="100" autocomplete="organization">
    </div>
    <div>
@@ -512,6 +543,7 @@ document.querySelector('.spotlight-list').addEventListener('toggle',event=>{
      <option value="" disabled selected>Select a category</option>
      <option value="Licensed EVE Artists">Licensed EVE Artists</option>
      <option value="Content Creators">Content Creators</option>
+     <option value="Useful Websites">Useful Websites</option>
     </select>
    </div>
   </div>
@@ -519,9 +551,9 @@ document.querySelector('.spotlight-list').addEventListener('toggle',event=>{
   <input id="spotlight-youtube" name="youtube" type="url" maxlength="500" placeholder="https://www.youtube.com/@yourchannel">
   <label for="spotlight-twitch">Twitch <span class="spotlight-required">(optional)</span></label>
   <input id="spotlight-twitch" name="twitch" type="url" maxlength="500" placeholder="https://www.twitch.tv/yourchannel">
-  <label for="spotlight-website">Website / store <span class="spotlight-required">(optional)</span></label>
+  <label for="spotlight-website"><span id="spotlight-website-label">Website / store</span> <span class="spotlight-required" id="spotlight-website-required">(optional)</span></label>
   <input id="spotlight-website" name="website" type="url" maxlength="500" placeholder="https://yourwebsite.com">
-  <p class="hint note">Please include at least one link.</p>
+  <p class="hint note" id="spotlight-link-hint">Please include at least one link.</p>
   <label for="spotlight-description">Short description</label>
   <textarea id="spotlight-description" name="description" required minlength="10" maxlength="1000" placeholder="Tell us what you create and how it relates to EVE Online."></textarea>
   <label for="spotlight-contact">Contact details</label>
@@ -625,6 +657,55 @@ document.querySelector('.spotlight-list').addEventListener('toggle',event=>{
   schedulePosition();
 })();
 </script>
-<script src="app.js?v=20261230-spotlight-application" defer></script><!-- Cloudflare Web Analytics: page views and visits -->
+<script>
+/* Align the useful links with Inventory on the right and mirror the Spotlight sticky behaviour. */
+(function(){
+  const sidebar=document.querySelector('.useful-websites');
+  const inventory=document.querySelector('#inventory')?.closest('.panel');
+  if(!sidebar||!inventory)return;
+  let frame=0;
+  function positionUsefulWebsites(){
+    frame=0;
+    const rect=inventory.getBoundingClientRect();
+    const pageEdge=12, calculatorGap=48, minWidth=190, maxWidth=360;
+    const viewportWidth=document.documentElement.clientWidth;
+    const gutterLeft=rect.right+calculatorGap;
+    const gutterWidth=viewportWidth-pageEdge-gutterLeft;
+    // Keep the cards accessible at the bottom of the main column if the right gutter is too narrow.
+    if(gutterWidth<minWidth){
+      sidebar.removeAttribute('data-sidebar');
+      sidebar.style.position='';
+      sidebar.style.left='';
+      sidebar.style.top='';
+      sidebar.style.width='';
+      sidebar.style.maxHeight='';
+      sidebar.style.overflowY='';
+      return;
+    }
+    const width=Math.min(maxWidth,gutterWidth);
+    const left=gutterLeft+(gutterWidth-width)/2;
+    sidebar.dataset.sidebar='true';
+    sidebar.style.width=width+'px';
+    sidebar.style.left=left+'px';
+    const heading=sidebar.querySelector('h2');
+    const cardOffset=heading ? heading.getBoundingClientRect().height+parseFloat(getComputedStyle(heading).marginBottom||0) : 0;
+    const originalTop=rect.top+window.scrollY-cardOffset;
+    const stickyTop=20;
+    const isSticky=window.scrollY>=originalTop-stickyTop;
+    sidebar.style.position=isSticky?'fixed':'absolute';
+    sidebar.style.top=(isSticky?stickyTop:originalTop)+'px';
+    sidebar.style.maxHeight=isSticky?'calc(100vh - 40px)':'none';
+    sidebar.style.overflowY=isSticky?'auto':'visible';
+  }
+  function schedulePosition(){if(!frame)frame=requestAnimationFrame(positionUsefulWebsites);}
+  window.addEventListener('resize',schedulePosition,{passive:true});
+  window.addEventListener('scroll',schedulePosition,{passive:true});
+  if(window.visualViewport)window.visualViewport.addEventListener('resize',schedulePosition,{passive:true});
+  if(window.ResizeObserver){new ResizeObserver(schedulePosition).observe(inventory);}
+  if(document.fonts?.ready)document.fonts.ready.then(schedulePosition);
+  schedulePosition();
+})();
+</script>
+<script src="app.js?v=20261230-useful-website-applications" defer></script><!-- Cloudflare Web Analytics: page views and visits -->
 <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"096987d7c9c546278eb214b837677eee"}'></script>
 </body></html>

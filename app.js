@@ -761,6 +761,17 @@ restoreShareSnapshot();
  const status=$('spotlight-status'),send=$('spotlight-send'),close=$('spotlight-close');
  const image=$('spotlight-image'),preview=$('spotlight-image-preview'),imageStatus=$('spotlight-image-status'),remove=$('spotlight-image-remove');
  const links=['youtube','twitch','website'].map(key=>$('spotlight-'+key));
+ const category=$('spotlight-category'),website=$('spotlight-website');
+ function syncCategory(){
+  const isWebsite=category.value==='Useful Websites';
+  website.required=isWebsite;
+  $('spotlight-title').textContent=isWebsite?'Useful Websites Application':'Community Spotlight Application';
+  $('spotlight-name-label').textContent=isWebsite?'Website name':'Creator / business name';
+  $('spotlight-website-label').textContent=isWebsite?'Website URL':'Website / store';
+  $('spotlight-website-required').textContent=isWebsite?'(required)':'(optional)';
+  $('spotlight-link-hint').textContent=isWebsite?'Please include the website you want featured.':'Please include at least one link.';
+ }
+ category.addEventListener('change',()=>{links.forEach(input=>input.setCustomValidity(''));syncCategory();});
  let previewUrl=null,sending=false,submitted=false,openedBy=null;
  function message(text,kind=''){
   status.hidden=false;status.textContent=text;status.classList.toggle('good',kind==='good');status.classList.toggle('bad',kind==='bad');
@@ -772,7 +783,7 @@ restoreShareSnapshot();
   imageStatus.textContent='PNG, JPEG or WebP, up to 3 MB.';
  }
  function resetForm(){
-  form.reset();links.forEach(input=>input.setCustomValidity(''));clearImage();
+  form.reset();links.forEach(input=>input.setCustomValidity(''));clearImage();syncCategory();
   status.hidden=true;status.textContent='';status.classList.remove('good','bad');
   submitted=false;send.disabled=false;close.textContent='Cancel';
  }
@@ -783,6 +794,7 @@ restoreShareSnapshot();
  }
  function validateLinks(){
   links.forEach(input=>input.setCustomValidity(''));
+  if(category.value==='Useful Websites'&&!website.value.trim()){website.setCustomValidity('Please enter the website you want featured.');return false;}
   if(!links.some(input=>input.value.trim())){links[0].setCustomValidity('Please include at least one creator link.');return false;}
   for(const input of links)if(input.value.trim()&&!validLink(input.value.trim())){input.setCustomValidity('Please enter a valid HTTP or HTTPS website link.');return false;}
   return true;
@@ -791,6 +803,9 @@ restoreShareSnapshot();
  document.querySelectorAll('.spotlight-apply-button').forEach(button=>button.addEventListener('click',()=>{
   if(dialog.open)return;
   if(submitted)resetForm();
+  if(button.dataset.spotlightCategory)category.value=button.dataset.spotlightCategory;
+  else if(openedBy?.dataset.spotlightCategory&&category.value==='Useful Websites')category.value='';
+  links.forEach(input=>input.setCustomValidity(''));syncCategory();
   openedBy=button;dialog.showModal();
  }));
  close.addEventListener('click',()=>{if(!sending)dialog.close();});
@@ -816,7 +831,7 @@ restoreShareSnapshot();
   const data=new FormData(form);
   for(const key of ['name','description','contact','youtube','twitch','website'])data.set(key,String(data.get(key)||'').trim());
   if(!data.get('name')||data.get('description').length<10||!data.get('contact')){
-   message('Please provide your creator name, a short description of at least 10 characters, and contact details.','bad');return;
+   message('Please provide your name, a short description of at least 10 characters, and contact details.','bad');return;
   }
   if(!image.files.length)data.delete('image');
   sending=true;send.disabled=true;close.disabled=true;
@@ -830,7 +845,7 @@ restoreShareSnapshot();
     const reason=typeof result?.error==='string'?result.error:'The application service is unavailable.';
     throw Error(reason);
    }
-   submitted=true;form.reset();clearImage();close.textContent='Close';
+   submitted=true;form.reset();clearImage();syncCategory();close.textContent='Close';
    message('Application sent successfully. Thank you! Your application will be reviewed before being featured. o7','good');
   }catch(error){
    const detail=error.name==='TimeoutError'?'The request timed out; delivery could not be confirmed.':error.message;
