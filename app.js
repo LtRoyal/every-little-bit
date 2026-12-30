@@ -246,7 +246,7 @@ function ensureCalculationProgress(){
  #elb-nobuy-toggle:focus-visible{outline:2px solid #ffb45e;outline-offset:5px;border-radius:4px}
  `;document.head.append(style);
  panel=document.createElement('div');panel.id='elb-progress';panel.hidden=true;panel.setAttribute('role','group');panel.setAttribute('aria-label','Calculation progress');
- panel.innerHTML='<div class="elb-progress-title">Calculating your loot’s value…</div><div class="elb-progress-description">Every Little Bit is checking Jita 4-4 buy orders and reprocessing values to help you get the most ISK from your loot. Larger inventories may take a little longer to process.</div><div class="elb-progress-track" role="progressbar" aria-label="Items checked" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="elb-progress-fill"></div></div><div class="elb-progress-count">0 / 0 items checked</div>';
+ panel.innerHTML='<div class="elb-progress-title">Calculating your loot’s value…</div><div class="elb-progress-description">Larger inventories may take a little longer to process. Every Little Bit is checking Jita 4-4 buy orders and reprocessing values to help you get the most ISK from your loot.</div><div class="elb-progress-track" role="progressbar" aria-label="Items checked" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="elb-progress-fill"></div></div><div class="elb-progress-count">0 / 0 items checked</div>';
  $('status').insertAdjacentElement('beforebegin',panel);return panel;
 }
 function setCalculationProgress(done,total){
