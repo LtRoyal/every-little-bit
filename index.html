@@ -350,11 +350,20 @@ body > .panel:has(> #summary){border:2px solid var(--isk-border)}
 .spotlight-entry:hover .creator-preview .creator-avatar,.spotlight-entry:focus-within .creator-preview .creator-avatar,.spotlight-entry[open] .creator-preview .creator-avatar{filter:none;opacity:1}
 .creator-list{display:flex;flex-direction:column;gap:10px;padding:10px}
 .spotlight-entry:not([open])>.creator-list{display:none}
-.creator-card{background:#101922;border:1px solid #3C5065;border-radius:7px;padding:9px;min-width:0}
-.creator-identity{display:flex;align-items:flex-start;gap:9px;min-width:0}
+.creator-card{background:#101922;border:1px solid #3C5065;border-radius:7px;padding:9px;min-width:0;container-type:inline-size}
+.creator-identity{--creator-avatar-space:57px;display:flex;align-items:flex-start;gap:9px;min-width:0}
 .creator-copy{display:flex;flex-direction:column;gap:4px;min-width:0;flex:1;line-height:1.35}
-.creator-copy strong{font-size:.9rem;color:#F2F3F4;text-align:center}
+/* Match the avatar's 48px width plus 9px gap on the right of the title. */
+.creator-copy strong{font-size:.9rem;color:#F2F3F4;text-align:center;box-sizing:border-box;padding-right:var(--creator-avatar-space);overflow-wrap:anywhere}
 .creator-copy span{font-size:.78rem;color:#D1D6DD;overflow-wrap:anywhere}
+/* On narrow cards, give the title a full-width row to avoid wrapping beside the logo. */
+@container (max-width:239px){
+ .creator-identity{display:grid;grid-template-columns:48px minmax(0,1fr);gap:4px 9px;align-items:start;line-height:1.35}
+ .creator-copy{display:contents}
+ .creator-copy strong{grid-column:1/-1;grid-row:1;padding-right:0}
+ .creator-identity>.creator-avatar{grid-column:1;grid-row:2}
+ .creator-copy span{grid-column:2;grid-row:2}
+}
 .creator-platforms{display:flex;gap:6px;margin-top:9px}
 .creator-platform{display:flex;justify-content:center;align-items:center;flex:1 1 0;min-width:0;padding:6px 3px;border-radius:5px;box-sizing:border-box;color:#fff;text-decoration:none;font-size:.77rem;font-weight:600;line-height:1.35;white-space:nowrap;border:1px solid #ffffff18}
 .creator-platform:hover,.creator-platform:focus-visible{filter:brightness(1.18);outline:1px solid #D1D6DD;outline-offset:1px}
