@@ -495,8 +495,8 @@ button,input,textarea,select,option,optgroup,input::file-selector-button{letter-
 .spotlight-apply-button:is(:hover,:focus-visible){border-color:#526B85!important}
 
 
-/* Main box outlines: 3px; inputs and inner profile/link cards retain the fine 1px outlines. */
-:is(.panel,.spotlight-entry,.useful-website-group,.summary-card,.summary-section,.bug-dialog,.no-buy-panel,.summary-review-warning,#elb-progress,.snapshot-notice,#summary>p.bad){border-width:3px!important}
+/* Main box outlines: 2px; inputs and inner profile/link cards retain the fine 1px outlines. */
+:is(.panel,.spotlight-entry,.useful-website-group,.summary-card,.summary-section,.bug-dialog,.no-buy-panel,.summary-review-warning,#elb-progress,.snapshot-notice,#summary>p.bad){border-width:2px!important}
 /* Dynamically inserted progress text uses the same dimmed foreground. */
 #elb-progress{color:#D4D8DE!important}
 #elb-progress :is(.elb-progress-description,.elb-progress-count){color:#C3CAD3!important}
@@ -504,6 +504,12 @@ button,input,textarea,select,option,optgroup,input::file-selector-button{letter-
 /* Keep the loading indicator consistent with the softer SELL accent. */
 #elb-progress .elb-progress-title{color:var(--jita-cyan)!important}
 #elb-progress .elb-progress-fill{background:linear-gradient(90deg,#176BBC,var(--jita-cyan))!important}
+
+/* Optical alignment for the Shentox cap height, using the original icon files. */
+.result-panel-header h2,.breakdown-heading-label{display:flex;align-items:center;gap:8px;line-height:1.2}
+.breakdown-heading-label{min-width:0}
+.breakdown-heading-label>span{min-width:0;overflow-wrap:anywhere}
+.result-panel-header h2 .section-icon,.breakdown-heading-label .section-icon{display:block;width:32px;height:32px;flex:0 0 32px;object-fit:contain;margin:0;transform:translateY(-2px)}
 </style></head><body>
 <aside class="community-spotlight" aria-label="Community Spotlight"><h2>COMMUNITY SPOTLIGHT</h2><div class="spotlight-list">
 <details class="spotlight-entry"><summary><div class="spotlight-artists-preview" aria-hidden="true"><img src="lloyd-george-banner.png" alt="" loading="lazy"><img class="riff-studios-preview" src="riff-studios-preview.webp" alt="" loading="eager"><img src="rixx-javix-banner.webp" alt="" loading="lazy"></div><div class="spotlight-brief"><span class="spotlight-brief-text"><span class="spotlight-name">Licensed EVE Artists</span><span class="spotlight-teaser">Decorate Your Battlestation Today With Official Artwork</span></span><span class="spotlight-arrow" aria-hidden="true"></span></div></summary><div class="spotlight-expanded"><p>Bring New Eden to your battlestation with artwork from EVE artists. Explore beautiful watercolour scenes, detailed ship illustrations and technical designs inspired by the EVE universe.</p><div class="spotlight-artist-links"><a href="https://www.lloydgeorge.art" target="_blank" rel="noopener noreferrer"><img src="lloyd-george-banner.png" alt="Watercolour Art of Lloyd George banner" loading="lazy"><span class="artist-link-copy"><strong>Lloyd George Art</strong><span>Watercolour paintings capturing the beauty of New Eden.</span></span></a><a href="https://www.etsy.com/shop/RiffStudios?section_id=38551999" target="_blank" rel="noopener noreferrer"><img src="riff-studios-wordmark.webp" alt="Riff Studios technical line art banner" loading="lazy"><span class="artist-link-copy"><strong>Riff Studios</strong><span>Technical line art and detailed illustrations of ships and weapons from EVE Online and DUST 514.</span></span></a><a href="https://www.etsy.com/shop/RixxJavixStudio" target="_blank" rel="noopener noreferrer"><img src="rixx-javix-banner.webp" alt="Rixx Javix Studio banner" loading="lazy"><span class="artist-link-copy"><strong>Rixx Javix Studio</strong><span>Officially licensed EVE Online artwork by EVE Partner and Polaris Award winner Rixx Javix.</span></span></a></div></div></details>
@@ -574,7 +580,7 @@ document.querySelector('.spotlight-list').addEventListener('toggle',event=>{
 
 <div class="panel breakdown-panel" aria-label="Reprocessing Breakdown">
  <details id="breakdown-details">
-  <summary class="breakdown-toggle"><span>▤ &nbsp;Reprocessing Breakdown</span><span class="breakdown-chevron" aria-hidden="true"></span></summary>
+  <summary class="breakdown-toggle"><span class="breakdown-heading-label"><img class="section-icon" src="reprocess-icon.png" alt="" aria-hidden="true"><span>Reprocessing Breakdown</span></span><span class="breakdown-chevron" aria-hidden="true"></span></summary>
   <p id="breakdown-status" class="hint note" role="status">Expand to view the combined materials from recommended REPROCESS items.</p>
   <div id="breakdown-body" class="breakdown-scroll"></div>
  </details>
