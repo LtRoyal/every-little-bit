@@ -468,6 +468,32 @@ textarea::placeholder,input::placeholder{font-family:var(--site-font)}
 button,input,textarea,select,option,optgroup,input::file-selector-button{letter-spacing:.07em}
 .summary-card-heading,.breakdown-toggle,.search-toggle{letter-spacing:.085em}
 #summary .summary-value,.number{letter-spacing:.075em}
+
+/* Fine-line direction: same palette and spacing, smaller geometry and finer outlines. */
+:is(.panel,.spotlight-entry,.useful-website-group,.creator-card,.useful-website-card,.spotlight-artist-links a,.summary-card,.summary-section,.reprocessing-guide,.reprocessing-guide-content,.bug-dialog,.no-buy-panel,.summary-review-warning){
+ border-radius:2px!important;border-width:1px!important;box-shadow:none!important;
+}
+:is(textarea,input:not([type=checkbox]),select,button,.creator-platform,.site-banner,.spotlight-large-image,.spotlight-artist-links a img){border-radius:2px!important}
+:is(.panel,.spotlight-entry,.useful-website-group,.creator-card,.useful-website-card,.spotlight-artist-links a,.summary-card,.summary-section,.reprocessing-guide,.reprocessing-guide-content){border-color:#354453!important}
+:is(textarea,input:not([type=checkbox]),select){border-width:1px;border-color:#465565}
+:is(.spotlight-apply-button,.creator-platform){border-width:1px}
+.panel:has(> #inventory){border-color:#326278!important}
+.grid>.panel:first-child,#summary .summary-card.sell-return{border-color:#286470!important}
+.grid>.panel:last-child,#summary :is(.summary-card.melt-return,.summary-card.all-melt){border-color:#786039!important}
+#summary .summary-card.gain-return{border-color:#32634A!important}
+.panel:has(>#summary){border-color:#4C5056!important}
+:is(.spotlight-expanded,.useful-website-group-body){border-color:#354453}
+:is(.spotlight-entry,.useful-website-group,.creator-card,.useful-website-card):focus-within{outline-offset:2px}
+
+/* Retain semantic accent colours on the other calculator panels and warnings. */
+.panel.search-panel,#elb-progress{border-color:#326278!important}
+.panel.breakdown-panel,.panel:has(>#summary){border-color:#786039!important}
+.panel.no-buy-panel,.snapshot-notice{border-color:#A86632!important}
+:is(.snapshot-notice,#elb-progress,#summary>p.bad,.reprocessing-guide>summary,#bug-preview,#spotlight-image-preview){border-radius:2px!important;border-width:1px!important}
+#elb-progress :is(.elb-progress-track,.elb-progress-fill){border-radius:2px!important}
+:is(.useful-website-card,.spotlight-artist-links a):is(:hover,:focus-visible){border-color:#76B0F4!important}
+.spotlight-apply-button:is(:hover,:focus-visible){border-color:#526B85!important}
+
 </style></head><body>
 <aside class="community-spotlight" aria-label="Community Spotlight"><h2>COMMUNITY SPOTLIGHT</h2><div class="spotlight-list">
 <details class="spotlight-entry"><summary><div class="spotlight-artists-preview" aria-hidden="true"><img src="lloyd-george-banner.png" alt="" loading="lazy"><img class="riff-studios-preview" src="riff-studios-preview.webp" alt="" loading="eager"><img src="rixx-javix-banner.webp" alt="" loading="lazy"></div><div class="spotlight-brief"><span class="spotlight-brief-text"><span class="spotlight-name">Licensed EVE Artists</span><span class="spotlight-teaser">Decorate Your Battlestation Today With Official Artwork</span></span><span class="spotlight-arrow" aria-hidden="true"></span></div></summary><div class="spotlight-expanded"><p>Bring New Eden to your battlestation with artwork from EVE artists. Explore beautiful watercolour scenes, detailed ship illustrations and technical designs inspired by the EVE universe.</p><div class="spotlight-artist-links"><a href="https://www.lloydgeorge.art" target="_blank" rel="noopener noreferrer"><img src="lloyd-george-banner.png" alt="Watercolour Art of Lloyd George banner" loading="lazy"><span class="artist-link-copy"><strong>Lloyd George Art</strong><span>Watercolour paintings capturing the beauty of New Eden.</span></span></a><a href="https://www.etsy.com/shop/RiffStudios?section_id=38551999" target="_blank" rel="noopener noreferrer"><img src="riff-studios-wordmark.webp" alt="Riff Studios technical line art banner" loading="lazy"><span class="artist-link-copy"><strong>Riff Studios</strong><span>Technical line art and detailed illustrations of ships and weapons from EVE Online and DUST 514.</span></span></a><a href="https://www.etsy.com/shop/RixxJavixStudio" target="_blank" rel="noopener noreferrer"><img src="rixx-javix-banner.webp" alt="Rixx Javix Studio banner" loading="lazy"><span class="artist-link-copy"><strong>Rixx Javix Studio</strong><span>Officially licensed EVE Online artwork by EVE Partner and Polaris Award winner Rixx Javix.</span></span></a></div></div></details>
