@@ -260,6 +260,14 @@ body > .panel:has(> #summary){border:2px solid var(--isk-border)}
   font-weight:700;
   line-height:1.5;
 }
+/* Keep the orange dropdown styled even when loading a frozen snapshot, before any calculation. */
+ #elb-nobuy-toggle{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:0;border:0;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer}
+ #noBuyPanel h2{font-size:1.25rem;line-height:1.35}
+ #elb-nobuy-toggle .elb-chevron{display:inline-block;width:9px;height:9px;flex:none;margin-right:4px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);transition:transform .15s ease}
+ #elb-nobuy-toggle[aria-expanded=true] .elb-chevron{transform:rotate(225deg)}
+ #elb-nobuy-toggle:focus-visible{outline:2px solid #ffb45e;outline-offset:5px;border-radius:4px}
+#elb-nobuy-content[hidden]{display:none!important}
+
 /* Unvalued items: separate from an established absence of buy orders. */
 #reviewPanel[hidden]{display:none!important}
 #reviewPanel{border:2px solid #d64e5b}
