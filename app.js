@@ -117,8 +117,8 @@ function makeRow(item){
  if(item.ammo&&item.action==='REPROCESS'){const detail=document.createElement('div');detail.className='hint note';detail.textContent=`Reprocess ${item.meltQty.toLocaleString('en-GB')} · Remaining ${item.remainder.toLocaleString('en-GB')} (sell)`;left.append(detail)}
  const right=document.createElement('span');right.className='number';right.textContent=item.best==null?'':isk(item.best);d.append(left,right);wrap.append(d);
  if(item.action==='NO_BUY'){const note=document.createElement('div');note.className='hint note';note.textContent=item.buyStatus||'No valid buy orders for the full quantity';wrap.append(note);if(item.meltValuationComplete&&item.meltValue!=null){const value=document.createElement('div');value.className='hint note';value.textContent=`Potential reprocessing value: ${isk(item.meltValue)} (not a verified gain over selling)`;wrap.append(value)}}
- if(item.sellOnly){const note=document.createElement('div');note.className='hint note';note.textContent='No reprocessing recipe available; better to sell to buy orders';wrap.append(note)}
- if(item.reason){const note=document.createElement('div');note.className='hint bad';note.textContent=item.reason;wrap.append(note)}
+ if(item.sellOnly){const note=document.createElement('div');note.className='hint note';note.textContent=item.action==='NO_BUY'?'No reprocessing recipe available; cannot currently sell the full quantity to Jita buy orders.':'No reprocessing recipe available; better to sell to buy orders';wrap.append(note)}
+ if(item.reason||item.action==='REVIEW'){const note=document.createElement('div');note.className='hint bad';note.textContent=item.reason||'A reliable market or reprocessing value could not be established.';wrap.append(note)}
  if(item.action==='SELL' && !item.sellOnly){
   const note=document.createElement('div');note.className='hint note';
   if(item.meltValuationComplete===true && item.meltValue!=null && item.leftoverValue!=null && item.sell!=null){
@@ -136,10 +136,10 @@ function makeRow(item){
 }
 function render(){
  const query=$('search').value.trim().toLocaleLowerCase();
- for(const [id,action] of [['sell','SELL'],['rep','REPROCESS'],['nobuy','NO_BUY']]){
+ for(const [id,action] of [['sell','SELL'],['rep','REPROCESS'],['nobuy','NO_BUY'],['review','REVIEW']]){
   const all=results.filter(x=>x.action===action).sort(sort),list=all.filter(x=>x.name.toLocaleLowerCase().includes(query)),el=$(id);el.replaceChildren();
   if(!list.length)el.textContent=all.length?'No matching items':'No items';else list.forEach(x=>el.append(makeRow(x)));
-  const countId=action==='SELL'?'sellcount':action==='REPROCESS'?'repcount':'nobuycount';
+  const countId=action==='SELL'?'sellcount':action==='REPROCESS'?'repcount':action==='NO_BUY'?'nobuycount':'reviewcount';
   $(countId).textContent=`(${all.length}${query?' · '+list.length+' shown':''})`;
  }
  const valued=results.filter(x=>x.action==='SELL'||x.action==='REPROCESS');
@@ -157,6 +157,8 @@ function render(){
  const reviewCount=results.filter(x=>x.action==='REVIEW').length;
  const noBuyCount=results.filter(x=>x.action==='NO_BUY').length;
   $('noBuyPanel').hidden=noBuyCount===0;
+  $('reviewPanel').hidden=reviewCount===0;
+  if(!reviewCount)$('review-details').open=false;
  const summary=$('summary');summary.replaceChildren();
  const cards=[
   {label:'ISK made from selling (incl. leftovers)',value:isk(sellTotal),icon:'sell-icon.png'},
@@ -183,7 +185,7 @@ function render(){
  meltNote.textContent=allMeltKnown?`All-melt total includes verified recoverable materials. ${sellOnlyCount?sellOnlyCount+' item(s) have no recipe in the current data and are treated as sell-only; their sell value is excluded from the all-melt total. ':''}Items below their minimum reprocessing batch contribute zero; leftovers are excluded.`:`Full all-melt total unavailable: ${meltMissing.length} of ${results.length} item(s) lack verified melt values. ${meltVerified.length?'The figure above is a verified partial total, NOT the value of melting everything.':'No verified melting values are available.'} Missing: ${meltMissing.slice(0,8).map(x=>x.name).join(', ')}${meltMissing.length>8?', …':''}. Leftover units are excluded.`;
  summary.append(meltNote);
  if(noBuyCount){const note=document.createElement('p');note.className='hint note';note.textContent=`${noBuyCount} item(s) lack sufficient Jita 4-4 buy orders and are excluded from verified selling comparisons and total potential ISK. Any displayed melt values are informational only.`;summary.append(note)}
- if(reviewCount){const warning=document.createElement('p');warning.className='bad';warning.textContent=`⚠ ${reviewCount} item(s) could not be valued and are excluded from the totals. See the calculation status above; export CSV for item-specific reasons.`;summary.append(warning)}
+ if(reviewCount){const warning=document.createElement('p');warning.className='bad';warning.textContent=`⚠ ${reviewCount} item(s) could not be valued and are excluded from the totals. See the Unable to Value section above for item-specific reasons.`;summary.append(warning)}
  $('export').disabled=!results.length;$('copysell').disabled=!results.some(x=>x.action==='SELL');$('copyrep').disabled=!results.some(x=>x.action==='REPROCESS');
 }
 // Lightweight, accessible calculation progress indicator. No pricing logic is changed.
@@ -294,7 +296,7 @@ async function calculate(){
    }catch(e){results.push({...item,action:'REVIEW',reason:'Market lookup failed: '+e.message})}
    refreshProgress();
   }
-  $('status').textContent=`Finished: ${results.filter(x=>x.action!=='REVIEW').length} valued, ${results.filter(x=>x.action==='NO_BUY').length} without sufficient buy orders, ${results.filter(x=>x.action==='REVIEW').length} need review.${bad.length?' Invalid inventory lines: '+bad.join(', '):''}`;
+  $('status').textContent=`Finished: ${results.filter(x=>x.action==='SELL'||x.action==='REPROCESS').length} valued, ${results.filter(x=>x.action==='NO_BUY').length} without sufficient buy orders, ${results.filter(x=>x.action==='REVIEW').length} need review.${bad.length?' Invalid inventory lines: '+bad.join(', '):''}`;
    trackCompletedCalculation();
   await createShareSnapshot({automatic:true});
  }catch(e){$('status').textContent='Unable to calculate: '+e.message;render()}finally{btn.disabled=false;hideCalculationProgress()}
@@ -501,7 +503,9 @@ function applyShareSnapshot(data){
  hideCalculationProgress();
  if(data.v!==1||!Array.isArray(data.results)||typeof data.inventory!=='string'||!data.created)throw Error('Invalid snapshot format');
   $('inventory').value=data.inventory;$('yield').value=data.yield;$('tax').value=data.tax;
-  results=data.results;render();$('status').textContent=data.status||'Frozen calculation restored.';
+  results=data.results;render();
+  const savedStatus=data.status||'Frozen calculation restored.';
+  $('status').textContent=savedStatus.replace(/^Finished: \d+ valued,/, 'Finished: '+results.filter(x=>x.action==='SELL'||x.action==='REPROCESS').length+' valued,');
   breakdownVersion++;breakdownLoaded=breakdownVersion;
   // The HTML originates from our own generated table; sanitize by reconstructing text-only table nodes.
   const source=new DOMParser().parseFromString(data.breakdownHTML||'','text/html');
