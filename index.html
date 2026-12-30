@@ -248,6 +248,18 @@ body > .panel:has(> #summary){border:2px solid var(--isk-border)}
 @keyframes spotlight-reveal{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:translateY(0)}}
 
 @media(prefers-reduced-motion:reduce){.spotlight-arrow,.spotlight-expanded{transition:none;animation:none}}
+/* Important valuation warnings: clearly distinct from ordinary item notes. */
+#summary > p.bad{
+  color:#ff707a;
+  background:#321d26;
+  border:2px solid #d64e5b;
+  border-radius:9px;
+  padding:12px 14px;
+  margin:14px 0 10px;
+  font-size:.95rem;
+  font-weight:700;
+  line-height:1.5;
+}
 </style></head><body>
 <aside class="community-spotlight" aria-label="Community Spotlight"><h2>COMMUNITY SPOTLIGHT</h2><div class="spotlight-list">
 <details class="spotlight-entry"><summary><div class="spotlight-artists-preview" aria-hidden="true"><img src="lloyd-george-banner.png" alt="" loading="lazy"><img src="riff-studios-banner.png" alt="" loading="lazy"></div><div class="spotlight-brief"><span class="spotlight-brief-text"><span class="spotlight-name">Licensed EVE Artists</span><span class="spotlight-teaser">Decorate Your Battlestation Today With Official Artwork</span></span><span class="spotlight-arrow" aria-hidden="true"></span></div></summary><div class="spotlight-expanded"><p>Bring New Eden to your battlestation with artwork from EVE artists. Explore beautiful watercolour scenes, detailed ship illustrations and technical designs inspired by the EVE universe.</p><div class="spotlight-artist-links"><a href="https://www.lloydgeorge.art" target="_blank" rel="noopener noreferrer"><img src="lloyd-george-banner.png" alt="Watercolour Art of Lloyd George banner" loading="lazy"><span class="artist-link-copy"><strong>Lloyd George Art</strong><span>Watercolour paintings capturing the beauty of New Eden.</span></span></a><a href="https://www.etsy.com/shop/RiffStudios?section_id=38551999" target="_blank" rel="noopener noreferrer"><img src="riff-studios-banner.png" alt="Riff Studios technical line art banner" loading="lazy"><span class="artist-link-copy"><strong>Riff Studios</strong><span>Technical line art and detailed illustrations of ships and weapons from EVE Online and DUST 514.</span></span></a></div></div></details>
@@ -393,6 +405,6 @@ document.querySelectorAll('.spotlight-entry').forEach(entry=>entry.addEventListe
   schedulePosition();
 })();
 </script>
-<script src="app.js?v=20261128-artist-banners" defer></script><!-- Cloudflare Web Analytics: page views and visits -->
+<script src="app.js?v=20261230-screenshot-fix" defer></script><!-- Cloudflare Web Analytics: page views and visits -->
 <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"096987d7c9c546278eb214b837677eee"}'></script>
 </body></html>
