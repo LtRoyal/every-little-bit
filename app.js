@@ -114,6 +114,12 @@ function makeRow(item){
  const label=document.createElement('span');label.className='item-label';
  const quantity=document.createElement('span');quantity.className='item-quantity';quantity.textContent='×'+item.qty.toLocaleString('en-GB');
  label.append(name,quantity);left.append(label);
+ if(item.action==='REVIEW'){
+  d.className='review-row';
+  const reason=document.createElement('div');reason.className='review-reason';
+  reason.textContent=item.reason||'Unable to establish a verified value.';
+  d.append(left,reason);wrap.append(d);return wrap;
+ }
  if(item.ammo&&item.action==='REPROCESS'){const detail=document.createElement('div');detail.className='hint note';detail.textContent=`Reprocess ${item.meltQty.toLocaleString('en-GB')} · Remaining ${item.remainder.toLocaleString('en-GB')} (sell)`;left.append(detail)}
  const right=document.createElement('span');right.className='number';right.textContent=item.best==null?'':isk(item.best);d.append(left,right);wrap.append(d);
  if(item.action==='NO_BUY'){const note=document.createElement('div');note.className='hint note';note.textContent=item.buyStatus||'No valid buy orders for the full quantity';wrap.append(note);if(item.meltValuationComplete&&item.meltValue!=null){const value=document.createElement('div');value.className='hint note';value.textContent=`Potential reprocessing value: ${isk(item.meltValue)} (not a verified gain over selling)`;wrap.append(value)}}
@@ -136,10 +142,10 @@ function makeRow(item){
 }
 function render(){
  const query=$('search').value.trim().toLocaleLowerCase();
- for(const [id,action] of [['sell','SELL'],['rep','REPROCESS'],['nobuy','NO_BUY'],['review','REVIEW']]){
+ for(const [id,action] of [['sell','SELL'],['rep','REPROCESS'],['nobuy','NO_BUY']]){
   const all=results.filter(x=>x.action===action).sort(sort),list=all.filter(x=>x.name.toLocaleLowerCase().includes(query)),el=$(id);el.replaceChildren();
   if(!list.length)el.textContent=all.length?'No matching items':'No items';else list.forEach(x=>el.append(makeRow(x)));
-  const countId=action==='SELL'?'sellcount':action==='REPROCESS'?'repcount':action==='NO_BUY'?'nobuycount':'reviewcount';
+  const countId=action==='SELL'?'sellcount':action==='REPROCESS'?'repcount':'nobuycount';
   $(countId).textContent=`(${all.length}${query?' · '+list.length+' shown':''})`;
  }
  const valued=results.filter(x=>x.action==='SELL'||x.action==='REPROCESS');
@@ -161,20 +167,20 @@ function render(){
  const reviewCount=results.filter(x=>x.action==='REVIEW').length;
  const noBuyCount=results.filter(x=>x.action==='NO_BUY').length;
   $('noBuyPanel').hidden=noBuyCount===0;
-  $('reviewPanel').hidden=reviewCount===0;
-  if(!reviewCount)$('review-details').open=false;
+ const reviewWasOpen=$('review-details')?.open===true;
  const summary=$('summary');summary.replaceChildren();
  const cards=[
-  {label:'ISK made from selling (incl. leftovers)',value:isk(sellTotal),icon:'sell-icon.png'},
-  {label:'ISK made from melting',value:isk(meltTotal),icon:'reprocess-icon.png'},
-  {label:allMeltKnown?(sellOnlyCount?'Total ISK if all meltable items were melted':'Total ISK if everything was melted'):'Verified partial all-melt ISK',value:meltVerified.length?isk(allMeltTotal):'Unavailable',icon:'reprocess-icon.png'},
-  {label:'Total potential ISK if everything was sold',value:isk(total),icon:'sell-icon.png'},
-  {label:'Extra ISK made using Every Little Bit',value:isk(extra),kind:'gain'},
-  {label:'Combined selling and reprocessing returns'+(valued.length<results.length?' (valued items only)':''),value:valued.length?isk(recommendedTotal):'Unavailable',kind:'recommended-total'}
+  {role:'sell-return',label:'ISK made from selling (incl. leftovers)',value:isk(sellTotal),icon:'sell-icon.png'},
+  {role:'melt-return',label:'ISK made from melting',value:isk(meltTotal),icon:'reprocess-icon.png'},
+  {role:'all-melt',label:allMeltKnown?(sellOnlyCount?'Total ISK if all meltable items were melted':'Total ISK if everything was melted'):'Verified partial all-melt ISK',value:meltVerified.length?isk(allMeltTotal):'Unavailable',icon:'reprocess-icon.png'},
+  {role:'all-sold',label:'Total potential ISK if everything was sold',value:isk(total),icon:'sell-icon.png'},
+  {role:'gain-return',label:'Extra ISK made using Every Little Bit',value:isk(extra),kind:'gain'},
+  {role:'recommended-total',label:'Combined selling and reprocessing returns'+(valued.length<results.length?' (valued items only)':''),value:valued.length?isk(recommendedTotal):'Unavailable',kind:'recommended-total'}
  ];
- const grid=document.createElement('div');grid.className='summary-grid';
- for(const {label,value,kind,icon} of cards){
-  const card=document.createElement('div');card.className='summary-card'+(kind==='recommended-total'?' recommended-total':'');
+ const stack=document.createElement('div');stack.className='summary-stack';
+ const cardByRole={};
+ for(const {role,label,value,kind,icon} of cards){
+  const card=document.createElement('div');card.className='summary-card '+role;
   const title=document.createElement('div');title.className='summary-label'+(icon?' with-icon':'');
   if(icon){const img=document.createElement('img');img.src=icon;img.alt='';img.setAttribute('aria-hidden','true');title.append(img)}
   const headingText=kind==='recommended-total'?'TOTAL RECOMMENDED RETURN':kind==='gain'?'EXTRA POTENTIAL ISK':label==='ISK made from selling (incl. leftovers)'?'Better to SELL':label==='ISK made from melting'?'Better to REPROCESS':null;
@@ -189,14 +195,37 @@ function render(){
    percent.textContent=gainPercent===null?'Percentage unavailable — no verified sell value':(gainPercent>0?'+':'')+gainPercent.toLocaleString('en-GB',{minimumFractionDigits:2,maximumFractionDigits:2})+'% compared to selling '+(comparable.length===results.length?'everything':'items with verified buy prices');
    card.append(percent);
   }
-  grid.append(card);
+  cardByRole[role]=card;
  }
- summary.append(grid);
+ // Use actual full-width blocks and independent two-card rows; the order
+ // does not rely on CSS grid placement or a later mutation observer.
+ function heading(kind,text,logo=false){
+  const el=document.createElement('div');el.className='summary-heading '+kind;
+  if(logo){const img=document.createElement('img');img.src='every-little-bit-logo.png';img.alt='';img.setAttribute('aria-hidden','true');el.append(img)}
+  const span=document.createElement('span');span.textContent=text;el.append(span);return el;
+ }
+ function pair(first,second){
+  const row=document.createElement('div');row.className='summary-grid summary-pair';
+  row.append(cardByRole[first],cardByRole[second]);return row;
+ }
+ stack.append(heading('recommended',"Every Little Bit's Recommendation",true),cardByRole['recommended-total'],pair('sell-return','melt-return'),cardByRole['gain-return'],heading('alternatives','Alternative Scenarios'),pair('all-sold','all-melt'));
+ summary.append(stack);
  const meltNote=document.createElement('p');meltNote.className='hint note';
  meltNote.textContent=allMeltKnown?`All-melt total includes verified recoverable materials. ${sellOnlyCount?sellOnlyCount+' item(s) have no recipe in the current data and are treated as sell-only; their sell value is excluded from the all-melt total. ':''}Items below their minimum reprocessing batch contribute zero; leftovers are excluded.`:`Full all-melt total unavailable: ${meltMissing.length} of ${results.length} item(s) lack verified melt values. ${meltVerified.length?'The figure above is a verified partial total, NOT the value of melting everything.':'No verified melting values are available.'} Missing: ${meltMissing.slice(0,8).map(x=>x.name).join(', ')}${meltMissing.length>8?', …':''}. Leftover units are excluded.`;
  summary.append(meltNote);
  if(noBuyCount){const note=document.createElement('p');note.className='hint note';note.textContent=`${noBuyCount} item(s) lack sufficient Jita 4-4 buy orders and are excluded from verified selling comparisons and total potential ISK. Any displayed melt values are informational only.`;summary.append(note)}
- if(reviewCount){const warning=document.createElement('p');warning.className='bad';warning.textContent=`⚠ ${reviewCount} item(s) could not be valued and are excluded from the totals. See the Unable to Value section above for item-specific reasons.`;summary.append(warning)}
+ if(reviewCount){
+  const warning=document.createElement('details');warning.id='review-details';warning.className='summary-review-warning';warning.open=reviewWasOpen;
+  const toggle=document.createElement('summary');toggle.className='review-toggle';
+  const title=document.createElement('span');title.textContent=`⚠ ${reviewCount} item(s) could not be valued and are excluded from the totals.`;
+  const arrow=document.createElement('span');arrow.className='breakdown-chevron';arrow.setAttribute('aria-hidden','true');toggle.append(title,arrow);
+  const list=document.createElement('div');list.id='review';list.className='result-list review-list';
+  const matching=results.filter(x=>x.action==='REVIEW'&&x.name.toLocaleLowerCase().includes(query)).sort(sort);
+  if(!matching.length){const note=document.createElement('p');note.className='hint note';note.textContent='No matching items';list.append(note)}
+  else matching.forEach(item=>list.append(makeRow(item)));
+  if(query){const count=document.createElement('p');count.className='hint note';count.textContent=`${matching.length} of ${reviewCount} shown`;list.append(count)}
+  warning.append(toggle,list);summary.append(warning);
+ }
  $('export').disabled=!results.length;$('copysell').disabled=!results.some(x=>x.action==='SELL');$('copyrep').disabled=!results.some(x=>x.action==='REPROCESS');
 }
 // Lightweight, accessible calculation progress indicator. No pricing logic is changed.
@@ -242,7 +271,7 @@ function ensureNoBuyToggle(){
 }
 ensureNoBuyToggle();
 async function calculate(){
- const btn=$('go');if(btn.disabled)return;btn.disabled=true;hideCalculationProgress();clearSnapshotAddress();results=[];breakdownVersion++;breakdownLoaded=-1;resetBreakdown();marketInfo.requests=0;marketInfo.reused=0;updateMarketInfo();
+ const btn=$('go');if(btn.disabled)return;btn.disabled=true;hideCalculationProgress();clearSnapshotAddress();results=[];if($('review-details'))$('review-details').open=false;breakdownVersion++;breakdownLoaded=-1;resetBreakdown();marketInfo.requests=0;marketInfo.reused=0;updateMarketInfo();
  try{
   const{items,bad}=parseInventory($('inventory').value);if(!items.length)throw Error('Paste valid EVE item rows first.');
   const y=Number($('yield').value)/100,t=Number($('tax').value)/100;

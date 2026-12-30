@@ -278,14 +278,39 @@ body > .panel:has(> #summary){border:2px solid var(--isk-border)}
  #elb-nobuy-toggle:focus-visible{outline:2px solid #ffb45e;outline-offset:5px;border-radius:4px}
 #elb-nobuy-content[hidden]{display:none!important}
 
-/* Unvalued items: separate from an established absence of buy orders. */
-#reviewPanel[hidden]{display:none!important}
-#reviewPanel{border:2px solid #d64e5b}
-#reviewPanel .breakdown-toggle{color:#ff707a;line-height:1.35}
-#reviewPanel .breakdown-toggle:focus-visible{outline-color:#ff707a}
+/* Full-width summary cards and independently aligned paired rows. */
+#summary .summary-stack{display:block}
+#summary .summary-stack > * + *{margin-top:14px}
+#summary .summary-stack > .summary-card{width:100%;box-sizing:border-box}
+#summary .summary-stack > .recommended-total{border-color:#53617a}
+#summary .summary-stack > .gain-return{background:#122b28;border-color:#346451}
+#summary .summary-card.gain-return .summary-value{color:#a1e6b3}
+#summary .summary-pair{display:flex;align-items:stretch;gap:0}
+#summary .summary-pair>.summary-card{flex:1 1 0%;min-width:0}
+#summary .summary-pair>.summary-card:first-child{margin-right:14px}
+.result-panel-header{flex-wrap:nowrap;min-height:52px;align-items:center;gap:8px}
+.result-panel-header h2{flex:1 1 0%;min-width:0;flex-wrap:nowrap;gap:8px;margin:0;font-size:clamp(1rem,1.7vw,1.35rem)}
+.result-panel-header h2>span{min-width:0;overflow-wrap:anywhere}
+.result-panel-header button{padding:8px 11px;font-size:.85rem;white-space:nowrap;margin-left:auto}
+@media(max-width:520px){
+ #summary .summary-pair{flex-direction:column}
+ #summary .summary-pair>.summary-card:first-child{margin-right:0;margin-bottom:14px}
+}
+/* The red summary warning contains the affected items and reasons. */
+#summary .summary-review-warning{color:#ff707a;background:#321d26;border:2px solid #d64e5b;border-radius:9px;padding:12px 14px;margin:14px 0 10px;font-size:.95rem;line-height:1.5}
+.review-toggle{display:flex;align-items:center;justify-content:space-between;gap:12px;list-style:none;cursor:pointer;font-weight:700}
+.review-toggle::-webkit-details-marker{display:none}
+.review-toggle:focus-visible{outline:2px solid #ff707a;outline-offset:4px}
 #review-details[open] .breakdown-chevron{transform:rotate(225deg)}
 #review-details:not([open]) > :not(summary){display:none}
-#review .bad{color:#ff929a;overflow-wrap:anywhere}
+.review-list{margin-top:10px;border-top:1px solid #713d49;max-height:360px}
+.review-row{display:flex;align-items:center;gap:14px;border-bottom:1px solid #713d49;padding:9px 0}
+.review-row>div:first-child{flex:1 1 45%;min-width:0}
+.review-row .item-label{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.review-row button{background:transparent;color:#e9eff9;padding:0;text-align:left;font-family:system-ui,Arial,sans-serif;overflow-wrap:anywhere;max-width:100%}
+.review-reason{flex:1 1 55%;min-width:0;color:#ff929a;overflow-wrap:anywhere;font-size:.9rem;text-align:left}
+.review-list>div:last-of-type .review-row{border-bottom:0}
+@media(max-width:520px){.review-row{flex-direction:column;align-items:flex-start;gap:5px}.review-row>div{flex:0 1 auto;width:100%}}
 </style></head><body>
 <aside class="community-spotlight" aria-label="Community Spotlight"><h2>COMMUNITY SPOTLIGHT</h2><div class="spotlight-list">
 <details class="spotlight-entry"><summary><div class="spotlight-artists-preview" aria-hidden="true"><img src="lloyd-george-banner.png" alt="" loading="lazy"><img src="riff-studios-banner.png" alt="" loading="lazy"></div><div class="spotlight-brief"><span class="spotlight-brief-text"><span class="spotlight-name">Licensed EVE Artists</span><span class="spotlight-teaser">Decorate Your Battlestation Today With Official Artwork</span></span><span class="spotlight-arrow" aria-hidden="true"></span></div></summary><div class="spotlight-expanded"><p>Bring New Eden to your battlestation with artwork from EVE artists. Explore beautiful watercolour scenes, detailed ship illustrations and technical designs inspired by the EVE universe.</p><div class="spotlight-artist-links"><a href="https://www.lloydgeorge.art" target="_blank" rel="noopener noreferrer"><img src="lloyd-george-banner.png" alt="Watercolour Art of Lloyd George banner" loading="lazy"><span class="artist-link-copy"><strong>Lloyd George Art</strong><span>Watercolour paintings capturing the beauty of New Eden.</span></span></a><a href="https://www.etsy.com/shop/RiffStudios?section_id=38551999" target="_blank" rel="noopener noreferrer"><img src="riff-studios-banner.png" alt="Riff Studios technical line art banner" loading="lazy"><span class="artist-link-copy"><strong>Riff Studios</strong><span>Technical line art and detailed illustrations of ships and weapons from EVE Online and DUST 514.</span></span></a></div></div></details>
@@ -313,17 +338,9 @@ document.querySelectorAll('.spotlight-entry').forEach(entry=>entry.addEventListe
  <summary class="search-toggle"><span>Find an item in the results</span><span class="search-chevron" aria-hidden="true"></span></summary>
  <div class="search-content"><label for="search">Search item names</label><input id="search" class="searchbar" type="search" placeholder="Search item names…"><p class="hint note">Each list scrolls independently. Search filters the visible results only; copying and CSV export still include all results.</p></div>
 </details>
-<div class="grid"><div class="panel"><div class="result-panel-header"><h2><img class="section-icon" src="sell-icon.png" alt="" aria-hidden="true">Better to SELL <span id="sellcount">(0)</span></h2><button id="copysell" type="button" disabled>Copy SELL list</button></div><div id="sell" class="result-list">No items yet</div></div><div class="panel"><div class="result-panel-header"><h2><img class="section-icon" src="reprocess-icon.png" alt="" aria-hidden="true">Better to REPROCESS <span id="repcount">(0)</span></h2><button id="copyrep" type="button" disabled>Copy REPROCESS list</button></div><div id="rep" class="result-list">No items yet</div></div></div>
+<div class="grid"><div class="panel"><div class="result-panel-header"><h2><img class="section-icon" src="sell-icon.png" alt="" aria-hidden="true"><span>Better to SELL <span id="sellcount">(0)</span></span></h2><button id="copysell" type="button" aria-label="Copy SELL list" disabled>Copy List</button></div><div id="sell" class="result-list">No items yet</div></div><div class="panel"><div class="result-panel-header"><h2><img class="section-icon" src="reprocess-icon.png" alt="" aria-hidden="true"><span>Better to REPROCESS <span id="repcount">(0)</span></span></h2><button id="copyrep" type="button" aria-label="Copy REPROCESS list" disabled>Copy List</button></div><div id="rep" class="result-list">No items yet</div></div></div>
 
 <div id="noBuyPanel" class="panel no-buy-panel" aria-label="Items without sufficient Jita buy orders" hidden><h2><span class="no-buy-heading"><span aria-hidden="true">⚠</span> No Buy Orders Available <span id="nobuycount">(0)</span></span></h2><p class="hint note">Items with no Jita 4-4 buy orders or insufficient volume to sell the full quantity. Reprocessing values, when available, are informational—not a verified recommendation.</p><div id="nobuy" class="result-list">No items</div></div>
-
-<div id="reviewPanel" class="panel" aria-label="Unable to Value" hidden>
- <details id="review-details">
-  <summary class="breakdown-toggle"><span>⚠ &nbsp;Unable to Value <span id="reviewcount">(0)</span></span><span class="breakdown-chevron" aria-hidden="true"></span></summary>
-  <p class="hint note">These items could not be reliably valued and are excluded from the totals. The reason is shown below each item.</p>
-  <div id="review" class="result-list">No items</div>
- </details>
-</div>
 
 <div class="panel breakdown-panel" aria-label="Reprocessing Breakdown">
  <details id="breakdown-details">
@@ -334,42 +351,7 @@ document.querySelectorAll('.spotlight-entry').forEach(entry=>entry.addEventListe
 </div>
 <div class="panel"><h2>Summary</h2><div id="summary">No verified results yet.</div><p class="hint">Click an item name to copy it. Results are sorted A–Z. Only Jita 4-4 station buy orders count. No invented prices. Market data is cached by Fenris Creations (formerly CCP Games); fees and hauling are excluded. Items without reliable valuations will be flagged in the calculation status. Reprocessing-only values are not counted as verified gains versus selling.</p></div>
 
-<script>
-/* Presentation-only wording update; app.js calculations are untouched. */
-(function(){
-  const summary=document.getElementById('summary');
-  if(!summary)return;
-  const rename=()=>{
-    summary.querySelectorAll('.summary-label').forEach(label=>{
-      if(/ISK made with calculator|Extra ISK made using the calculator/i.test(label.textContent)){
-        const textNodes=Array.from(label.childNodes).filter(n=>n.nodeType===Node.TEXT_NODE);
-        if(textNodes.length){textNodes.forEach(n=>{n.textContent=n.textContent.replace(/ISK made with calculator|Extra ISK made using the calculator/ig,'Extra ISK made using Every Little Bit')});}
-        else if(!label.querySelector('img')){label.textContent='Extra ISK made using Every Little Bit';}
-      }
-    });
-  };
-  const addHeadings=()=>{
-    const grid=summary.querySelector('.summary-grid');
-    if(!grid || grid.querySelectorAll(':scope > .summary-card').length < 5)return;
-     grid.querySelectorAll(':scope > .summary-card').forEach((card,i)=>{const role=['sell-return','melt-return','all-melt','all-sold','gain-return','recommended-total'][i];if(role&&!card.classList.contains(role))card.classList.add(role)});
-    if(!grid.querySelector(':scope > .summary-heading.recommended')){
-      const heading=document.createElement('div');
-      heading.className='summary-heading recommended';
-      const logo=document.createElement('img');logo.src='every-little-bit-logo.png';logo.alt='';logo.setAttribute('aria-hidden','true');
-      const title=document.createElement('span');title.textContent="Every Little Bit's Recommendation";
-      heading.append(logo,title);grid.prepend(heading);
-    }
-    if(!grid.querySelector(':scope > .summary-heading.alternatives')){
-      const heading=document.createElement('div');heading.className='summary-heading alternatives';
-      const title=document.createElement('span');title.textContent='Alternative Scenarios';
-      heading.append(title);grid.append(heading);
-    }
-  };
-  const update=()=>{rename();addHeadings()};
-  new MutationObserver(update).observe(summary,{childList:true,subtree:true});
-  update();
-})();
-</script>
+
 
 <footer class="panel bug-footer" aria-label="Feedback">
  <p class="hint note">Found a problem with Every Little Bit?</p>
@@ -439,6 +421,6 @@ document.querySelectorAll('.spotlight-entry').forEach(entry=>entry.addEventListe
   schedulePosition();
 })();
 </script>
-<script src="app.js?v=20261230-summary-statistics" defer></script><!-- Cloudflare Web Analytics: page views and visits -->
+<script src="app.js?v=20261230-summary-layout" defer></script><!-- Cloudflare Web Analytics: page views and visits -->
 <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"096987d7c9c546278eb214b837677eee"}'></script>
 </body></html>
