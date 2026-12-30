@@ -2,9 +2,9 @@
 const $=id=>document.getElementById(id), STATION=60003760, REGION=10000002;
 const isk=n=>Number(n).toLocaleString('en-GB',{maximumFractionDigits:0})+' ISK';
 const sort=(a,b)=>a.name.localeCompare(b.name,'en',{sensitivity:'base'});
-let dataset=null,results=[];
+let dataset=null,results=[],valuingItems=false;
 const ordersCache=new Map(),ammoCache=new Map();
-let breakdownVersion=0,breakdownLoaded=-1;
+let breakdownVersion=0,breakdownLoaded=-1,snapshotBuildingBreakdown=false;
 const materialNameCache=new Map();
 // ESI Date/HTTP Age describe the response, not a guaranteed market-price snapshot.
 const marketInfo={lastFetched:null,esiDate:null,ageSeconds:null,requests:0,reused:0,recipeGenerated:null};
@@ -16,16 +16,52 @@ function updateMarketInfo(){
  el.textContent=`Market source: Fenris Creations (formerly CCP Games) EVE ESI — The Forge, Jita 4-4 station buy orders.\nLast market request: ${marketTime(marketInfo.lastFetched)}.\nReprocessing recipe file generated: ${marketInfo.recipeGenerated||'Unknown'}.\n${cache} Retrieval time is not the time Fenris Creations last changed prices; ESI data may be cached.`;
 }
 updateMarketInfo();
+// Shared queue: no more than four ESI requests can be in flight, including
+// material and item-name lookups. Keep the slot until JSON is read.
+const ITEM_CONCURRENCY=4,ESI_CONCURRENCY=4;
+const esiQueue=[];
+let esiActive=0,esiBlockedUntil=0,marketInfoTimer=null;
+function scheduleMarketInfo(){
+ if(marketInfoTimer!==null)return;
+ marketInfoTimer=setTimeout(()=>{marketInfoTimer=null;updateMarketInfo()},250);
+}
+function drainEsiQueue(){
+ while(esiActive<ESI_CONCURRENCY&&esiQueue.length){
+  const job=esiQueue.shift();
+  if(Date.now()<esiBlockedUntil){job.reject(Error('ESI rate limit reached; please wait before calculating again.'));continue}
+  esiActive++;
+  Promise.resolve().then(job.run).then(job.resolve,job.reject).finally(()=>{esiActive--;drainEsiQueue()});
+ }
+}
+function fetchEsi(url,options,onResponse){
+ return new Promise((resolve,reject)=>{
+  esiQueue.push({resolve,reject,run:async()=>{
+   const response=await fetch(url,options);
+   if(onResponse)onResponse(response);
+   if(response.status===429||response.status===420){
+    const retry=response.headers.get('retry-after');
+    let wait=retry===null?NaN:Number(retry)*1000;
+    if(!Number.isFinite(wait)&&retry)wait=Date.parse(retry)-Date.now();
+    if(!Number.isFinite(wait)){
+     const reset=response.headers.get('x-esi-error-limit-reset');
+     wait=reset===null?60000:Number(reset)*1000;
+    }
+    esiBlockedUntil=Math.max(esiBlockedUntil,Date.now()+Math.max(1000,Number.isFinite(wait)?wait:60000));
+   }
+   const data=response.ok?await response.json():null;
+   return {response,data};
+  }});
+  drainEsiQueue();
+ });
+}
 // Identify ammunition using ESI type/group metadata, not a name substring.
 async function isAmmo(typeId){
  if(ammoCache.has(typeId))return ammoCache.get(typeId);
  const job=(async()=>{
-  const typeResponse=await fetch(`https://esi.evetech.net/latest/universe/types/${typeId}/`);
+  const {response:typeResponse,data:type}=await fetchEsi(`https://esi.evetech.net/latest/universe/types/${typeId}/`);
   if(!typeResponse.ok)throw Error(`Cannot identify item group (${typeResponse.status})`);
-  const type=await typeResponse.json();
-  const groupResponse=await fetch(`https://esi.evetech.net/latest/universe/groups/${type.group_id}/`);
+  const {response:groupResponse,data:group}=await fetchEsi(`https://esi.evetech.net/latest/universe/groups/${type.group_id}/`);
   if(!groupResponse.ok)throw Error(`Cannot identify item group (${groupResponse.status})`);
-  const group=await groupResponse.json();
   // Only charge groups with an ammunition-related group name qualify.
   return group.category_id===8 && /ammo|ammunition|missile|rocket|torpedo|bomb|hybrid charge|frequency crystal|advanced pulse laser crystal|advanced beam laser crystal|projectile|autocannon|artillery|blaster|railgun|citadel.*(cruise|torpedo)|defender/i.test(group.name||'');
  })();ammoCache.set(typeId,job);try{return await job}catch(e){ammoCache.delete(typeId);throw e}
@@ -74,11 +110,10 @@ async function resolveTypeId(name){
  const key=name.toLowerCase();
  if(typeIdCache.has(key))return typeIdCache.get(key);
  const job=(async()=>{
-  const response=await fetch('https://esi.evetech.net/latest/universe/ids/',{
+  const {response,data}=await fetchEsi('https://esi.evetech.net/latest/universe/ids/',{
    method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify([name])
   });
   if(!response.ok)throw Error(`ESI item-name lookup failed (${response.status})`);
-  const data=await response.json();
   const found=(data.inventory_types||[]).find(x=>x.name.toLowerCase()===key);
   if(!found)throw Error('Item name not found in EVE item database');
   return found.id;
@@ -87,16 +122,19 @@ async function resolveTypeId(name){
  try{return await job}catch(e){typeIdCache.delete(key);throw e}
 }
 async function getOrders(typeId){
- if(ordersCache.has(typeId)){marketInfo.reused++;updateMarketInfo();return ordersCache.get(typeId);}
+ if(ordersCache.has(typeId)){marketInfo.reused++;scheduleMarketInfo();return ordersCache.get(typeId);}
  const job=(async()=>{let all=[];
   for(let page=1;page<=100;page++){
    const url=`https://esi.evetech.net/latest/markets/${REGION}/orders/?order_type=buy&type_id=${typeId}&page=${page}`;
-   const response=await fetch(url);marketInfo.lastFetched=new Date().toISOString();marketInfo.requests++;
-    const dateHeader=response.headers.get('date'),ageHeader=response.headers.get('age');
-    if(dateHeader&&!Number.isNaN(Date.parse(dateHeader)))marketInfo.esiDate=dateHeader;
-    if(ageHeader!==null&&Number.isFinite(Number(ageHeader)))marketInfo.ageSeconds=Number(ageHeader);
-    updateMarketInfo();if(!response.ok)throw Error(`ESI error ${response.status} for type ${typeId}`);
-   const data=await response.json();if(!Array.isArray(data))throw Error('Unexpected ESI response');
+   const {response,data}=await fetchEsi(url,undefined,response=>{
+     marketInfo.lastFetched=new Date().toISOString();marketInfo.requests++;
+     const dateHeader=response.headers.get('date'),ageHeader=response.headers.get('age');
+     if(dateHeader&&!Number.isNaN(Date.parse(dateHeader)))marketInfo.esiDate=dateHeader;
+     if(ageHeader!==null&&Number.isFinite(Number(ageHeader)))marketInfo.ageSeconds=Number(ageHeader);
+     scheduleMarketInfo();
+   });
+   if(!response.ok)throw Error(`ESI error ${response.status} for type ${typeId}`);
+   if(!Array.isArray(data))throw Error('Unexpected ESI response');
    all.push(...data.filter(o=>o.location_id===STATION&&o.is_buy_order===true&&o.volume_remain>0));
    const pages=Number(response.headers.get('x-pages')||1);if(page>=pages)break;
    if(page===100)throw Error('Too many market pages; cannot verify full buy-order depth');
@@ -251,7 +289,7 @@ function ensureCalculationProgress(){
 }
 function setCalculationProgress(done,total){
  const panel=ensureCalculationProgress();panel.hidden=false;
- const percent=total?Math.round(100*done/total):0;
+ const percent=total?Math.floor(100*done/total):0;
  panel.querySelector('.elb-progress-fill').style.width=percent+'%';
  const track=panel.querySelector('[role="progressbar"]');track.setAttribute('aria-valuenow',String(percent));
  panel.querySelector('.elb-progress-count').textContent=`${done.toLocaleString('en-GB')} / ${total.toLocaleString('en-GB')} items checked`;
@@ -270,27 +308,15 @@ function ensureNoBuyToggle(){
  button.addEventListener('click',()=>{const open=button.getAttribute('aria-expanded')!=='true';button.setAttribute('aria-expanded',String(open));content.hidden=!open;});
 }
 ensureNoBuyToggle();
-async function calculate(){
- const btn=$('go');if(btn.disabled)return;btn.disabled=true;hideCalculationProgress();clearSnapshotAddress();results=[];if($('review-details'))$('review-details').open=false;breakdownVersion++;breakdownLoaded=-1;resetBreakdown();marketInfo.requests=0;marketInfo.reused=0;updateMarketInfo();
- try{
-  const{items,bad}=parseInventory($('inventory').value);if(!items.length)throw Error('Paste valid EVE item rows first.');
-  const y=Number($('yield').value)/100,t=Number($('tax').value)/100;
-  if(!Number.isFinite(y)||!Number.isFinite(t)||y<0||y>1||t<0||t>1)throw Error('Yield and tax must be 0–100%.');
-  setCalculationProgress(0,items.length);
-  if(!dataset){results=items.map(x=>({...x,action:'REVIEW',reason:'Automatic reprocessing dataset missing; no reliable recommendation possible.'}));render();$('status').textContent='Item import succeeded, but the EVE material dataset is not loaded.';return}
-  for(let i=0;i<items.length;i++){
-   const item=items[i];$('status').textContent=`Checking ${i+1}/${items.length}: ${item.name}`;
-   // Refresh the results in batches rather than rebuilding the entire UI per item.
-   const refreshProgress=()=>{setCalculationProgress(i+1,items.length);if((i+1)%8===0||i===items.length-1)render();};
+async function evaluateItem(item,y,t){
    const def=dataset[item.name.toLowerCase()];
     if(!def){
      try{
       const typeId=await resolveTypeId(item.name);
       const sell=await price(typeId,item.qty);
-      if(sell!==null)results.push({...item,action:'SELL',sell,best:sell,sellOnly:true,meltValue:null,meltValuationComplete:false});
-      else results.push({...item,action:'NO_BUY',sell:null,sellOnly:true,buyStatus:await buyOrderStatus(typeId,item.qty),meltValue:null,meltValuationComplete:false});
-     }catch(e){results.push({...item,action:'REVIEW',meltValue:null,meltValuationComplete:false,reason:'Missing recipe; item/market lookup failed: '+e.message})}
-     refreshProgress();continue;
+      if(sell!==null)return {...item,action:'SELL',sell,best:sell,sellOnly:true,meltValue:null,meltValuationComplete:false};
+      else return {...item,action:'NO_BUY',sell:null,sellOnly:true,buyStatus:await buyOrderStatus(typeId,item.qty),meltValue:null,meltValuationComplete:false};
+     }catch(e){return {...item,action:'REVIEW',meltValue:null,meltValuationComplete:false,reason:'Missing recipe; item/market lookup failed: '+e.message}}
     }
    try{
     // A missing full-stack item buy order does not prevent valuation of recovered materials.
@@ -304,9 +330,8 @@ async function calculate(){
     let meltValue=0,failure=null;
     const recoveredMaterials=[];
     if(meltQty===0){
-     if(sell!==null)results.push({...item,ammo,meltQty,remainder,meltValue:0,meltValuationComplete:true,sell,best:sell,action:'SELL',reason:`Fewer than ${portion} units required for a reprocessing batch; remaining ${remainder} must be sold.`});
-     else results.push({...item,ammo,meltQty,remainder,meltValue:0,meltValuationComplete:true,action:'NO_BUY',buyStatus:await buyOrderStatus(def.id,item.qty)});
-     refreshProgress();continue;
+     if(sell!==null)return {...item,ammo,meltQty,remainder,meltValue:0,meltValuationComplete:true,sell,best:sell,action:'SELL',reason:`Fewer than ${portion} units required for a reprocessing batch; remaining ${remainder} must be sold.`};
+     else return {...item,ammo,meltQty,remainder,meltValue:0,meltValuationComplete:true,action:'NO_BUY',buyStatus:await buyOrderStatus(def.id,item.qty)};
     }
     // Build the recipe first; independent material market lookups can run together.
     // Preserve recipe order when applying values and reporting the first failure.
@@ -329,17 +354,51 @@ async function calculate(){
     const rep=failure?null:meltValue+leftoverValue;
     const details={ammo,meltQty,remainder,meltValue,leftoverValue,meltValuationComplete,recoveredMaterials};
     if(failure){
-     if(sell!==null)results.push({...item,...details,sell,best:sell,action:'SELL',reason:`Reprocessing comparison unavailable: ${failure}`});
-     else results.push({...item,...details,action:'NO_BUY',sell:null,buyStatus:await buyOrderStatus(def.id,item.qty),reason:`Reprocessing valuation incomplete: ${failure}`});
-    }else if(sell===null)results.push({...item,...details,sell:null,rep,action:'NO_BUY',buyStatus:await buyOrderStatus(def.id,item.qty)});
-    else results.push({...item,...details,sell,rep,best:Math.max(sell,rep),action:rep>sell?'REPROCESS':'SELL'});
-   }catch(e){results.push({...item,action:'REVIEW',reason:'Market lookup failed: '+e.message})}
-   refreshProgress();
+     if(sell!==null)return {...item,...details,sell,best:sell,action:'SELL',reason:`Reprocessing comparison unavailable: ${failure}`};
+     else return {...item,...details,action:'NO_BUY',sell:null,buyStatus:await buyOrderStatus(def.id,item.qty),reason:`Reprocessing valuation incomplete: ${failure}`};
+    }else if(sell===null)return {...item,...details,sell:null,rep,action:'NO_BUY',buyStatus:await buyOrderStatus(def.id,item.qty)};
+    else return {...item,...details,sell,rep,best:Math.max(sell,rep),action:rep>sell?'REPROCESS':'SELL'};
+   }catch(e){return {...item,action:'REVIEW',reason:'Market lookup failed: '+e.message}}
+
+}
+async function calculate(){
+ const btn=$('go');if(btn.disabled)return;btn.disabled=true;hideCalculationProgress();clearSnapshotAddress();results=[];if($('review-details'))$('review-details').open=false;breakdownVersion++;breakdownLoaded=-1;resetBreakdown();marketInfo.requests=0;marketInfo.reused=0;updateMarketInfo();
+ try{
+  const{items,bad}=parseInventory($('inventory').value);if(!items.length)throw Error('Paste valid EVE item rows first.');
+  const y=Number($('yield').value)/100,t=Number($('tax').value)/100;
+  if(!Number.isFinite(y)||!Number.isFinite(t)||y<0||y>1||t<0||t>1)throw Error('Yield and tax must be 0–100%.');
+  setCalculationProgress(0,items.length);
+  if(!dataset){results=items.map(x=>({...x,action:'REVIEW',reason:'Automatic reprocessing dataset missing; no reliable recommendation possible.'}));render();$('status').textContent='Item import succeeded, but the EVE material dataset is not loaded.';return}
+  valuingItems=true;
+  const completed=new Array(items.length);
+  let next=0,done=0,lastRender=0;
+  $('status').textContent=`Checking 0/${items.length} items…`;
+  async function checkItems(){
+   while(next<items.length){
+    const i=next++,item=items[i];
+    try{completed[i]=await evaluateItem(item,y,t)}
+    catch(e){completed[i]={...item,action:'REVIEW',reason:'Item valuation failed: '+e.message}}
+    done++;
+    // Reflect actual completions, not the number of started jobs.
+    setCalculationProgress(done,items.length);
+    $('status').textContent=`Checked ${done}/${items.length}: ${item.name}`;
+    // Preserve original alphabetical input order even if requests finish out of order.
+    results=completed.filter(Boolean);
+    const now=Date.now();
+    if(done===items.length||(done%8===0&&now-lastRender>=200)){
+     render();lastRender=now;
+    }
+   }
   }
+  const workers=await Promise.allSettled(Array.from({length:Math.min(ITEM_CONCURRENCY,items.length)},()=>checkItems()));
+  const workerFailure=workers.find(worker=>worker.status==='rejected');
+  if(workerFailure)throw workerFailure.reason;
+  valuingItems=false;
+  updateMarketInfo();
   $('status').textContent=`Finished: ${results.filter(x=>x.action==='SELL'||x.action==='REPROCESS').length} valued, ${results.filter(x=>x.action==='NO_BUY').length} without sufficient buy orders, ${results.filter(x=>x.action==='REVIEW').length} need review.${bad.length?' Invalid inventory lines: '+bad.join(', '):''}`;
    trackCompletedCalculation();
   await createShareSnapshot({automatic:true});
- }catch(e){$('status').textContent='Unable to calculate: '+e.message;render()}finally{btn.disabled=false;hideCalculationProgress()}
+ }catch(e){$('status').textContent='Unable to calculate: '+e.message;render()}finally{valuingItems=false;btn.disabled=false;hideCalculationProgress();updateMarketInfo()}
 }
 
 // The expandable material table is informational and never changes recommendations.
@@ -350,13 +409,13 @@ function resetBreakdown(){
 async function materialName(typeId){
  if(materialNameCache.has(typeId))return materialNameCache.get(typeId);
  const job=(async()=>{
-  const response=await fetch(`https://esi.evetech.net/latest/universe/types/${typeId}/`);
-  if(!response.ok)throw Error(`ESI name lookup ${response.status}`);
-  const data=await response.json();return data.name||`Material type ${typeId}`;
+  const {response,data}=await fetchEsi(`https://esi.evetech.net/latest/universe/types/${typeId}/`);
+  if(!response.ok)throw Error(`ESI name lookup ${response.status}`);return data.name||`Material type ${typeId}`;
  })();materialNameCache.set(typeId,job);
  try{return await job}catch(e){materialNameCache.delete(typeId);return `Material type ${typeId}`}
 }
 async function showBreakdown(){
+ if(valuingItems){$('breakdown-status').textContent='The material breakdown will be available when the calculation finishes.';return}
  const version=breakdownVersion;
  if(breakdownLoaded===version)return;
  const body=$('breakdown-body'),status=$('breakdown-status');
@@ -406,7 +465,7 @@ async function showBreakdown(){
  breakdownLoaded=version;
 }
 $('breakdown-details').addEventListener('toggle',()=>{
- if($('breakdown-details').open)showBreakdown();
+ if($('breakdown-details').open&&!snapshotBuildingBreakdown)showBreakdown();
 });
 
 function copyList(action){const list=results.filter(x=>x.action===action).sort(sort).map(x=>`${x.name}\t${action==='REPROCESS'?(x.meltQty??x.qty):x.qty}`).join('\n');navigator.clipboard.writeText(list).then(()=>$('status').textContent=`${action} list copied.`).catch(()=>$('status').textContent='Clipboard permission denied.')}
@@ -516,8 +575,8 @@ async function createShareSnapshot({automatic=false}={}){
  if(!results.length){snapshotMessage('Run a calculation before sharing a results snapshot.');return}
  snapshotMessage(automatic?'Calculation finished. Creating shareable address…':'Saving frozen snapshot to Cloudflare…');
  try{
-  const details=$('breakdown-details');const wasOpen=details.open;details.open=true;
-  try{await showBreakdown()}finally{if(automatic)details.open=wasOpen}
+  const details=$('breakdown-details');const wasOpen=details.open;snapshotBuildingBreakdown=true;details.open=true;
+  try{await showBreakdown()}finally{if(automatic)details.open=wasOpen;snapshotBuildingBreakdown=false}
   if(breakdownLoaded!==breakdownVersion)throw Error('The material breakdown could not finish loading. Please try again.');
   const data={v:1,created:new Date().toISOString(),inventory:$('inventory').value,
    yield:$('yield').value,tax:$('tax').value,results,
