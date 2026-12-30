@@ -311,6 +311,31 @@ body > .panel:has(> #summary){border:2px solid var(--isk-border)}
 .review-reason{flex:1 1 55%;min-width:0;color:#ff929a;overflow-wrap:anywhere;font-size:.9rem;text-align:left}
 .review-list>div:last-of-type .review-row{border-bottom:0}
 @media(max-width:520px){.review-row{flex-direction:column;align-items:flex-start;gap:5px}.review-row>div{flex:0 1 auto;width:100%}}
+
+/* Compact, collapsible help beside the two editable reprocessing fields. */
+.reprocessing-controls{align-items:flex-start;gap:12px;margin-top:4px}
+.reprocessing-setting{position:relative;flex:1 1 270px;min-width:0}
+.reprocessing-setting>label{display:block;min-width:0}
+.reprocessing-field{position:relative;--guide-width:128px}
+.reprocessing-field>input{width:calc(100% - var(--guide-width) - 8px);height:40px}
+.reprocessing-guide>summary{position:absolute;right:0;top:0;box-sizing:border-box;width:var(--guide-width);height:40px;display:flex;align-items:center;justify-content:center;gap:7px;cursor:pointer;list-style:none;color:#a7b6cc;font-size:.85rem;line-height:1.45;white-space:nowrap;background:#0e1828;border:1px solid #546680;border-radius:7px}
+.reprocessing-guide>summary::-webkit-details-marker{display:none}
+.reprocessing-guide>summary::after{content:'';display:block;width:6px;height:6px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg);margin:0 3px 3px 0}
+.reprocessing-guide[open]>summary::after{transform:rotate(225deg);margin-bottom:-3px}
+.reprocessing-guide>summary:hover,.reprocessing-guide>summary:focus-visible{color:var(--jita-cyan);border-color:var(--jita-cyan)}
+.reprocessing-guide-content{background:#101b2b;border:1px solid #35465f;border-radius:7px;padding:12px;margin-top:8px;font-size:.88rem;line-height:1.5}
+.reprocessing-guide-content p{margin:0 0 9px}
+.reprocessing-guide-content p:last-child{margin:8px 0 0}
+.reprocessing-guide-content strong{color:#e9eff9}
+.reprocessing-guide-content label{display:block;min-width:0;margin-bottom:4px}
+.reprocessing-guide-content select{box-sizing:border-box;width:100%;background:#0e1828;color:#e9eff9;border:1px solid #546680;padding:10px;border-radius:7px;font:inherit}
+.reprocessing-guide-content select:focus-visible{outline:2px solid var(--jita-cyan);outline-offset:1px}
+.standing-input{display:flex;gap:8px;align-items:stretch}
+.standing-input input{flex:1;min-width:0}
+.standing-input button{flex:none;background:#176b82;font-size:.83rem;white-space:nowrap}
+#standing-message:empty{display:none}
+@media(max-width:620px){.reprocessing-setting{flex-basis:100%}}
+@media(max-width:335px){.reprocessing-field{--guide-width:116px}.reprocessing-guide>summary{font-size:.8rem}}
 </style></head><body>
 <aside class="community-spotlight" aria-label="Community Spotlight"><h2>COMMUNITY SPOTLIGHT</h2><div class="spotlight-list">
 <details class="spotlight-entry"><summary><div class="spotlight-artists-preview" aria-hidden="true"><img src="lloyd-george-banner.png" alt="" loading="lazy"><img src="riff-studios-banner.png" alt="" loading="lazy"></div><div class="spotlight-brief"><span class="spotlight-brief-text"><span class="spotlight-name">Licensed EVE Artists</span><span class="spotlight-teaser">Decorate Your Battlestation Today With Official Artwork</span></span><span class="spotlight-arrow" aria-hidden="true"></span></div></summary><div class="spotlight-expanded"><p>Bring New Eden to your battlestation with artwork from EVE artists. Explore beautiful watercolour scenes, detailed ship illustrations and technical designs inspired by the EVE universe.</p><div class="spotlight-artist-links"><a href="https://www.lloydgeorge.art" target="_blank" rel="noopener noreferrer"><img src="lloyd-george-banner.png" alt="Watercolour Art of Lloyd George banner" loading="lazy"><span class="artist-link-copy"><strong>Lloyd George Art</strong><span>Watercolour paintings capturing the beauty of New Eden.</span></span></a><a href="https://www.etsy.com/shop/RiffStudios?section_id=38551999" target="_blank" rel="noopener noreferrer"><img src="riff-studios-banner.png" alt="Riff Studios technical line art banner" loading="lazy"><span class="artist-link-copy"><strong>Riff Studios</strong><span>Technical line art and detailed illustrations of ships and weapons from EVE Online and DUST 514.</span></span></a></div></div></details>
@@ -330,7 +355,39 @@ document.querySelectorAll('.spotlight-entry').forEach(entry=>entry.addEventListe
 </section>
 <div class="panel"><h2>1. Inventory</h2><p class="hint">Make sure you are docked, then copy items directly from your hangar or containers and paste them into the box below. Repackaging and stacking are not required. o7</p>
 <textarea id="inventory" placeholder="Paste items here"></textarea>
-<div class="controls"><label>Reprocessing yield (%)<input id="yield" type="number" value="55" min="0" max="100" step=".1"></label><label>Reprocessing tax (%)<input id="tax" type="number" value="0" min="0" max="100" step=".1"></label></div>
+<div class="controls reprocessing-controls">
+ <div class="reprocessing-setting">
+  <label for="yield">Reprocessing yield (%)</label>
+  <div class="reprocessing-field">
+  <input id="yield" type="number" value="55" min="0" max="100" step=".1">
+  <details class="reprocessing-guide" id="yield-guide">
+   <summary>Skill guide</summary>
+   <div class="reprocessing-guide-content">
+    <p>For loot, ships and modules at a 50% base yield, <strong>Scrapmetal Processing</strong> adds one percentage point per skill level. Ore and ice use different skills.</p>
+    <label for="scrapmetal-level">Scrapmetal Processing level</label>
+    <select id="scrapmetal-level"><option value="">Choose your skill level</option><option value="0">Untrained — 50%</option><option value="1">Level I — 51%</option><option value="2">Level II — 52%</option><option value="3">Level III — 53%</option><option value="4">Level IV — 54%</option><option value="5">Level V — 55%</option></select>
+    <p class="hint">You can also enter a yield manually.</p>
+   </div>
+  </details>
+  </div>
+ </div>
+ <div class="reprocessing-setting">
+  <label for="tax">Reprocessing tax (%)</label>
+  <div class="reprocessing-field">
+  <input id="tax" type="number" value="0" min="0" max="100" step="any">
+  <details class="reprocessing-guide" id="tax-guide">
+   <summary>Standing guide</summary>
+   <div class="reprocessing-guide-content">
+    <p>At Jita 4-4, tax depends on effective <strong>Caldari Navy</strong> standing. Neutral standing gives 5% tax; 6.67 or above gives 0%. Player-owned structures set their own rates.</p>
+    <label for="navy-standing">Effective Caldari Navy standing</label>
+    <div class="standing-input"><input id="navy-standing" type="number" min="-10" max="10" step="any" placeholder="e.g. 4.25"><button type="button" id="apply-standing">Use rate</button></div>
+    <p id="standing-message" class="hint" role="status"></p>
+    <p class="hint">Tax is estimated in this calculator; the in-game fee is based on the estimated value of recovered materials. Enter a different rate manually if needed.</p>
+   </div>
+  </details>
+  </div>
+ </div>
+</div>
 <p class="hint" id="dataStatus">Checking automatic EVE static data…</p>
 <div class="toolbar"><button id="go">Calculate</button><button id="export" disabled>Export CSV</button><button id="start-fresh" type="button" title="Clear inventory and results and start again">↻ Start Fresh</button></div>
 <p id="share-status" class="hint note" role="status" hidden></p><p id="status" class="status hint" role="status">Ready.</p></div>
@@ -421,6 +478,6 @@ document.querySelectorAll('.spotlight-entry').forEach(entry=>entry.addEventListe
   schedulePosition();
 })();
 </script>
-<script src="app.js?v=20261230-parallel-checks" defer></script><!-- Cloudflare Web Analytics: page views and visits -->
+<script src="app.js?v=20261230-inline-guides" defer></script><!-- Cloudflare Web Analytics: page views and visits -->
 <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"096987d7c9c546278eb214b837677eee"}'></script>
 </body></html>

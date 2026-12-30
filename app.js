@@ -475,6 +475,29 @@ $('start-fresh').addEventListener('click',()=>{
  // Navigate to the clean page without the frozen snapshot ID or legacy fragment.
  location.replace(location.origin+location.pathname);
 });
+// These optional guides set the existing percentages; they do not alter valuation or make API requests.
+function standingTaxRate(standing){
+ return Math.max(0,5-0.75*standing);
+}
+function setupReprocessingGuides(){
+ const level=$('scrapmetal-level'),standing=$('navy-standing'),message=$('standing-message');
+ if(!level||!standing||!message)return;
+ level.addEventListener('change',()=>{
+  if($('go').disabled){level.value='';return}
+  if(level.value!=='')$('yield').value=String(50+Number(level.value));
+ });
+ $('yield').addEventListener('input',()=>{level.value=''});
+ $('apply-standing').addEventListener('click',()=>{
+  if($('go').disabled){message.textContent='Please wait for the calculation to finish.';return}
+  const raw=standing.value.trim(),value=Number(raw);
+  if(!raw||!Number.isFinite(value)||value< -10||value>10){message.textContent='Enter an effective standing between −10 and 10.';return}
+  const rate=Number(standingTaxRate(value).toFixed(6));
+  $('tax').value=String(rate);
+  message.textContent='Tax rate set to '+rate+'%.';
+ });
+ $('tax').addEventListener('input',()=>{message.textContent='';standing.value=''});
+}
+setupReprocessingGuides();
 $('go').addEventListener('click',calculate);$('search').addEventListener('input',render);
 $('copysell').addEventListener('click',()=>copyList('SELL'));$('copyrep').addEventListener('click',()=>copyList('REPROCESS'));
 $('export').addEventListener('click',()=>{
