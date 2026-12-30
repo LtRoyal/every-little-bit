@@ -765,7 +765,7 @@ restoreShareSnapshot();
  function syncCategory(){
   const isWebsite=category.value==='Useful Websites';
   website.required=isWebsite;
-  $('spotlight-title').textContent=isWebsite?'Useful Websites Application':'Community Spotlight Application';
+  $('spotlight-title').textContent=isWebsite?'Tools & Resources Application':'Community Spotlight Application';
   $('spotlight-name-label').textContent=isWebsite?'Website name':'Creator / business name';
   $('spotlight-website-label').textContent=isWebsite?'Website URL':'Website / store';
   $('spotlight-website-required').textContent=isWebsite?'(required)':'(optional)';
