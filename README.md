@@ -4,7 +4,7 @@
 
 Every Little Bit is a free, browser-based **EVE Online sell-or-reprocess calculator**. Paste an inventory list and compare what its items are worth when sold directly against what their recoverable materials are worth at **Jita 4-4 buy orders**.
 
-**Website:** https://ltroyal.github.io/every-little-bit/
+**Website:** https://everylittlebit.armarlio.com/
 
 ## What it does
 
@@ -18,7 +18,7 @@ Every Little Bit is a free, browser-based **EVE Online sell-or-reprocess calcula
 
 ## How to use
 
-1. Open [Every Little Bit](https://ltroyal.github.io/every-little-bit/).
+1. Open [Every Little Bit](https://everylittlebit.armarlio.com/).
 2. Paste your inventory into the input area. An item name on its own is treated as quantity **1**; tab-separated inventory lines with quantities are also supported.
 3. Review the **reprocessing yield** and **reprocessing tax** settings. The defaults are **55% yield** and **0% tax**.
 4. Select **Calculate**.
