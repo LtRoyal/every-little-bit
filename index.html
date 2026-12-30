@@ -32,32 +32,32 @@ h1,h2{letter-spacing:.025em}
 .summary-card{background:#101922;border:1px solid #3C5065;border-radius:9px;padding:15px;min-width:0}
 .summary-label{font-size:.9rem;color:#BAC1C9;margin-bottom:8px}
 .summary-value{font-family:"Shentox Site",system-ui,Arial,sans-serif;font-weight:600;font-size:clamp(1.1rem,2vw,1.55rem);overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
-.summary-value.gain{color:#35D65B}
+.summary-value.gain{color:#4CD48B}
 .summary-label.with-icon{display:flex;align-items:center;gap:9px;min-height:32px}.summary-label.with-icon img{width:28px;height:28px;object-fit:contain;flex:none}
 .summary-section{background:#101922;border:1px solid #3C5065;border-radius:12px;padding:16px;margin:14px 0}
 .summary-section h3{font-family:"Shentox Site",system-ui,Arial,sans-serif;font-size:1.08rem;margin:0 0 12px;color:#F2F3F4}
 .summary-section>.summary-card{margin-top:12px}
 .summary-section>.summary-grid{margin:0}
 .summary-section .summary-card{background:#1B2C40}
-.summary-card.gain{background:#10231A;border-color:#248E46}
+.summary-card.gain{background:#113025;border-color:#28734C}
 .summary-description{font-size:.85rem;color:#BAC1C9;line-height:1.45;margin:8px 0 0}
-.summary-card.gain .summary-description{color:#BAC1C9}
+.summary-card.gain .summary-description{color:#B7E6C9}
 #summary{line-height:1.45}
 /* Responsive banner: preserve original proportions, no stretching. */
 .site-banner{display:block;width:100%;height:auto;object-fit:contain;margin:0 0 14px;border-radius:6px}
 
 /* Every Little Bit branding: cyan Jita selling, gold ISK reprocessing. */
-:root{--jita-cyan:#35B5FF;--jita-border:#258EC9;--isk-gold:#FF9038;--isk-border:#CB691F}
+:root{--jita-cyan:#32C9E6;--jita-border:#219DB7;--isk-gold:#F8B547;--isk-border:#BE852D}
 /* Accent the existing panels without changing layout or calculator behavior. */
 body > .panel:first-of-type{border-color:#287EB7;border-top:2px solid var(--jita-cyan)}
 body > .panel:first-of-type h2{color:#F2F3F4}
 #inventory:focus,#search:focus,.controls input:focus{outline:2px solid #3ABCF5;outline-offset:1px;border-color:#3ABCF5}
 #go{background:#176BBC;color:#fff}
 #go:hover:not(:disabled){background:#197ED4}
-#copysell{background:#176BA3}
-#copysell:hover:not(:disabled){background:#1A73B0}
-#copyrep{background:#A74D0F;color:#fff}
-#copyrep:hover:not(:disabled){background:#B55811}
+#copysell{background:#147D95}
+#copysell:hover:not(:disabled){background:#1896B0}
+#copyrep{background:#93621C;color:#fff}
+#copyrep:hover:not(:disabled){background:#AD7825}
 /* SELL and REPROCESS are the two panels inside the results grid. */
 .grid > .panel:first-child{border-color:var(--jita-border);border-top:2px solid var(--jita-cyan)}
 .grid > .panel:first-child h2,.grid > .panel:first-child .number{color:var(--jita-cyan)}
@@ -65,11 +65,11 @@ body > .panel:first-of-type h2{color:#F2F3F4}
 .grid > .panel:last-child h2,.grid > .panel:last-child .number{color:var(--isk-gold)}
 /* Summary panel, while preserving existing gain/loss semantics. */
 body > .panel:has(> #summary){border-top:2px solid var(--isk-gold)}
-body > .panel:has(> #summary) > h2{color:#F2F3F4}
+body > .panel:has(> #summary) > h2{color:#F8B547}
 #summary .summary-card{border-color:#4B6075}
-#summary .summary-card.gain{border-color:#248E46}
-#summary .summary-value:not(.gain){color:#F2F3F4}
-#summary .summary-value.gain{color:#35D65B}
+#summary .summary-card.gain{border-color:#28734C}
+#summary .summary-value:not(.gain){color:#F8B547}
+#summary .summary-value.gain{color:#4CD48B}
 @media(max-width:600px){.grid > .panel{border-top-width:2px}}
 
 /* Branded Summary: two columns, centered labels/values and a full-width gain card. */
@@ -86,14 +86,14 @@ body > .panel:has(> #summary) > h2{color:#F2F3F4}
 #summary .summary-grid > .summary-card.all-melt .summary-value{color:var(--isk-gold)}
 #summary .summary-grid > .summary-card.all-sold{border-color:#54677C}
 #summary .summary-grid > .summary-card.all-sold .summary-value{color:#F2F3F4}
-#summary .summary-card.gain{grid-column:1/-1;background:#10231A;border-color:#248E46}
+#summary .summary-card.gain{grid-column:1/-1;background:#113025;border-color:#28734C}
 /* The fifth card is the gain card; app.js may not add .gain to its outer element. */
 /* Swap the visual positions of total potential and all-melt cards. */
 #summary .summary-grid > .summary-card.all-melt{order:4}
 #summary .summary-grid > .summary-card.all-sold{order:3}
-#summary .summary-grid > .summary-card.gain-return{grid-column:1/-1;background:#10231A;border-color:#248E46}
-#summary .summary-grid > .summary-card.gain-return .summary-value{color:#35D65B}
-#summary .summary-card.gain .summary-value{color:#35D65B}
+#summary .summary-grid > .summary-card.gain-return{grid-column:1/-1;background:#113025;border-color:#28734C}
+#summary .summary-grid > .summary-card.gain-return .summary-value{color:#4CD48B}
+#summary .summary-card.gain .summary-value{color:#4CD48B}
 #summary .summary-section > .summary-card.gain{width:100%}
 #summary .summary-description{text-align:center}
 @media(max-width:520px){#summary .summary-grid{grid-template-columns:1fr}#summary .summary-card.gain{grid-column:auto}}
@@ -165,9 +165,9 @@ body > .panel:has(> #summary){border:2px solid var(--isk-border)}
 #summary .summary-card-heading{display:block;font-family:"Shentox Site",system-ui,Arial,sans-serif;font-weight:600;font-size:1.16rem;line-height:1.25}
 #summary .sell-heading{color:var(--jita-cyan)}
 #summary .reprocess-heading{color:var(--isk-gold)}
-#summary .bonus-heading{color:#35D65B;font-size:1.3rem}
+#summary .bonus-heading{color:#4CD48B;font-size:1.3rem}
 #summary .summary-card-subtitle{display:block;font-size:.78rem;color:#BAC1C9;line-height:1.4}
-#summary .summary-card.gain-return .summary-card-subtitle{color:#BAC1C9}
+#summary .summary-card.gain-return .summary-card-subtitle{color:#B7E6C9}
 /* Snapshot sharing notice */
 #start-fresh{background:#3C5065}#start-fresh:hover{background:#526B85}
 .snapshot-notice{border:2px solid #BE852D;border-radius:10px;padding:12px 16px;margin:12px 0;background:#243142;color:#F8B547;line-height:1.5}
@@ -269,7 +269,7 @@ body > .panel:has(> #summary){border:2px solid var(--isk-border)}
 #summary .summary-grid > .summary-heading.alternatives{order:5}
 #summary .summary-grid > .summary-card.all-sold{order:6}
 #summary .summary-grid > .summary-card.all-melt{order:7}
-#summary .summary-gain-percent{font-family:"Shentox Site",system-ui,Arial,sans-serif;font-size:1rem;font-weight:600;color:#35D65B;margin-top:8px;line-height:1.4;overflow-wrap:anywhere}
+#summary .summary-gain-percent{font-family:"Shentox Site",system-ui,Arial,sans-serif;font-size:1rem;font-weight:600;color:#4CD48B;margin-top:8px;line-height:1.4;overflow-wrap:anywhere}
 /* Keep the orange dropdown styled even when loading a frozen snapshot, before any calculation. */
  #elb-nobuy-toggle{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:0;border:0;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer}
  #noBuyPanel h2{font-size:1.25rem;line-height:1.35}
@@ -283,8 +283,8 @@ body > .panel:has(> #summary){border:2px solid var(--isk-border)}
 #summary .summary-stack > * + *{margin-top:14px}
 #summary .summary-stack > .summary-card{width:100%;box-sizing:border-box}
 #summary .summary-stack > .recommended-total{border-color:#54677C}
-#summary .summary-stack > .gain-return{background:#10231A;border-color:#248E46}
-#summary .summary-card.gain-return .summary-value{color:#35D65B}
+#summary .summary-stack > .gain-return{background:#113025;border-color:#28734C}
+#summary .summary-card.gain-return .summary-value{color:#4CD48B}
 #summary .summary-pair{display:flex;align-items:stretch;gap:0}
 #summary .summary-pair>.summary-card{flex:1 1 0%;min-width:0}
 #summary .summary-pair>.summary-card:first-child{margin-right:14px}
@@ -441,11 +441,11 @@ body > .panel:has(> #summary){border-color:#3C5065}
 body > .panel:has(> #summary) > h2{color:#F2F3F4}
 section[aria-label="About Every Little Bit"] > div{color:#F2F3F4!important}
 #summary .summary-value:not(.gain){color:#F2F3F4}
-#summary .summary-value.gain{color:#35D65B}
+#summary .summary-value.gain{color:#4CD48B}
 #summary .summary-card.all-melt .summary-value,#summary .summary-card.melt-return .summary-value{color:var(--isk-gold)}
 #summary .summary-card.sell-return .summary-value{color:var(--jita-cyan)}
-#summary .summary-card.gain-return{background:#10231A;border-color:#248E46}
-#summary .summary-card.gain-return .summary-value{color:#35D65B}
+#summary .summary-card.gain-return{background:#113025;border-color:#28734C}
+#summary .summary-card.gain-return .summary-value{color:#4CD48B}
 </style></head><body>
 <aside class="community-spotlight" aria-label="Community Spotlight"><h2>COMMUNITY SPOTLIGHT</h2><div class="spotlight-list">
 <details class="spotlight-entry"><summary><div class="spotlight-artists-preview" aria-hidden="true"><img src="lloyd-george-banner.png" alt="" loading="lazy"><img class="riff-studios-preview" src="riff-studios-preview.webp" alt="" loading="eager"><img src="rixx-javix-banner.webp" alt="" loading="lazy"></div><div class="spotlight-brief"><span class="spotlight-brief-text"><span class="spotlight-name">Licensed EVE Artists</span><span class="spotlight-teaser">Decorate Your Battlestation Today With Official Artwork</span></span><span class="spotlight-arrow" aria-hidden="true"></span></div></summary><div class="spotlight-expanded"><p>Bring New Eden to your battlestation with artwork from EVE artists. Explore beautiful watercolour scenes, detailed ship illustrations and technical designs inspired by the EVE universe.</p><div class="spotlight-artist-links"><a href="https://www.lloydgeorge.art" target="_blank" rel="noopener noreferrer"><img src="lloyd-george-banner.png" alt="Watercolour Art of Lloyd George banner" loading="lazy"><span class="artist-link-copy"><strong>Lloyd George Art</strong><span>Watercolour paintings capturing the beauty of New Eden.</span></span></a><a href="https://www.etsy.com/shop/RiffStudios?section_id=38551999" target="_blank" rel="noopener noreferrer"><img src="riff-studios-wordmark.webp" alt="Riff Studios technical line art banner" loading="lazy"><span class="artist-link-copy"><strong>Riff Studios</strong><span>Technical line art and detailed illustrations of ships and weapons from EVE Online and DUST 514.</span></span></a><a href="https://www.etsy.com/shop/RixxJavixStudio" target="_blank" rel="noopener noreferrer"><img src="rixx-javix-banner.webp" alt="Rixx Javix Studio banner" loading="lazy"><span class="artist-link-copy"><strong>Rixx Javix Studio</strong><span>Officially licensed EVE Online artwork by EVE Partner and Polaris Award winner Rixx Javix.</span></span></a></div></div></details>
@@ -465,8 +465,8 @@ document.querySelector('.spotlight-list').addEventListener('toggle',event=>{
 </script>
 <header><img class="site-banner" src="every-little-bit-banner.png" alt="Jita 4-4 buy orders, 55% default yield — Every Little Bit: Squeeze Every Last ISK" width="2172" height="355"></header>
 <section class="panel" aria-label="About Every Little Bit" style="border-color:#3C5065;margin-top:10px">
-  <div style="color:#F2F3F4;font-weight:700;margin-bottom:8px">Make every bit of ISK count.</div>
-  <p style="margin:0;line-height:1.6">Some items are worth more when reprocessed into their component materials rather than when sold directly to buy orders. Every Little Bit compares both values using Jita 4-4 buy prices, helping you decide whether to <strong style="color:#35B5FF">SELL</strong> or <strong style="color:#FF9038">REPROCESS</strong> to squeeze every last ISK!</p>
+  <div style="color:#F8B547;font-weight:700;margin-bottom:8px">Make every bit of ISK count.</div>
+  <p style="margin:0;line-height:1.6">Some items are worth more when reprocessed into their component materials rather than when sold directly to buy orders. Every Little Bit compares both values using Jita 4-4 buy prices, helping you decide whether to <strong style="color:#32C9E6">SELL</strong> or <strong style="color:#F8B547">REPROCESS</strong> to squeeze every last ISK!</p>
 </section>
 <div class="panel"><h2>1. Inventory</h2><p class="hint">Make sure you are docked, then copy items directly from your hangar or containers and paste them into the box below. Repackaging and stacking are not required. o7</p>
 <textarea id="inventory" placeholder="Paste items here"></textarea>
