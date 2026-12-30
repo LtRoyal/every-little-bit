@@ -24,10 +24,10 @@
 /* Shentox across the entire website, including inventory, descriptions and forms. */
 @font-face{font-family:"Shentox Site";src:url("Shentox%20SemiBold.ttf?v=20261230-sitewide") format("truetype");font-style:normal;font-weight:400;font-display:swap}
 h1,h2,button,.number,#summary strong,#summary b{font-family:var(--site-font);font-weight:600}
-button{letter-spacing:.04em}
-h1,h2{letter-spacing:.055em}
+button{letter-spacing:.05em}
+h1,h2{letter-spacing:.065em}
 /* Preserve item button size, weight and letter spacing. */
-.item button{font-family:var(--site-font);font-weight:400;letter-spacing:.04em}
+.item button{font-family:var(--site-font);font-weight:400;letter-spacing:.05em}
 .summary-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin-top:10px}
 .summary-card{background:#101922;border:1px solid #3C5065;border-radius:9px;padding:15px;min-width:0}
 .summary-label{font-size:.9rem;color:#BAC1C9;margin-bottom:8px}
@@ -152,7 +152,7 @@ body > .panel:has(> #summary){border:2px solid var(--isk-border)}
 
 /* Collapsible item search: same filtering behaviour, less screen space when closed. */
 .search-panel{display:block}
-.search-toggle{display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer;list-style:none;font-family:var(--site-font);font-weight:600;font-size:1.08rem;letter-spacing:.04em;padding:3px 0}
+.search-toggle{display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer;list-style:none;font-family:var(--site-font);font-weight:600;font-size:1.08rem;letter-spacing:.05em;padding:3px 0}
 .search-toggle::-webkit-details-marker{display:none}
 .search-toggle:focus-visible{outline:2px solid var(--jita-cyan);outline-offset:4px;border-radius:3px}
 .search-chevron{display:block;width:10px;height:10px;box-sizing:border-box;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);transition:transform .15s ease;color:#BAC1C9;flex:none;margin:0 5px}
@@ -208,12 +208,12 @@ body > .panel:has(> #summary){border:2px solid var(--isk-border)}
 
 /* Community Spotlight: centered in adaptive left gutter, aligned with Inventory; calculator unchanged. */
 .community-spotlight{position:absolute;top:0;left:16px;width:224px;box-sizing:border-box;color:#F2F3F4;display:none}
-.community-spotlight h2{font-size:1rem;text-align:center;margin:0 0 12px;letter-spacing:.06em}
+.community-spotlight h2{font-size:1rem;text-align:center;margin:0 0 12px;letter-spacing:.07em}
 .spotlight-list{display:flex;flex-direction:column;gap:12px}
 .spotlight-entry{border:1px solid #3C5065;background:#1B2635;border-radius:10px;overflow:hidden}
 .spotlight-entry summary{list-style:none;cursor:pointer;display:block;outline-offset:-2px}
 .spotlight-entry summary::-webkit-details-marker{display:none}
-.spotlight-banner{height:46px;background:linear-gradient(120deg,#25374B,#344B66 50%,#1B2C40);display:flex;align-items:center;justify-content:center;color:#91A0AF;font-size:.875rem;letter-spacing:.04em}
+.spotlight-banner{height:46px;background:linear-gradient(120deg,#25374B,#344B66 50%,#1B2C40);display:flex;align-items:center;justify-content:center;color:#91A0AF;font-size:.875rem;letter-spacing:.05em}
 .spotlight-banner::before{content:'▧';font-size:18px;opacity:.65;margin-right:6px}
 .spotlight-brief{padding:10px 12px;display:flex;align-items:center;gap:6px}
 .spotlight-brief-text{min-width:0;flex:1}
@@ -406,7 +406,7 @@ body > .panel:has(> #summary){border:2px solid var(--isk-border)}
 @media(max-width:480px){#spotlight-dialog .spotlight-form-grid{grid-template-columns:1fr}}
 /* Tools & Resources: mirror the two Community Spotlight dropdowns. */
 .useful-websites{box-sizing:border-box;color:#F2F3F4;margin:22px 0 14px}
-.useful-websites h2{font-size:1rem;text-align:center;margin:0 0 12px;letter-spacing:.06em}
+.useful-websites h2{font-size:1rem;text-align:center;margin:0 0 12px;letter-spacing:.07em}
 .useful-website-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px;align-items:start}
 .useful-website-group{min-width:0;border:1px solid #3C5065;background:#1B2635;border-radius:10px;overflow:hidden}
 .useful-website-group>summary{list-style:none;cursor:pointer;display:flex;flex-direction:column;outline-offset:-2px;box-sizing:border-box}
@@ -464,10 +464,10 @@ button,input,textarea,select,option,optgroup,input::file-selector-button{font-fa
 textarea::placeholder,input::placeholder{font-family:var(--site-font)}
 
 /* Give Shentox a little more breathing room, including native input controls. */
-:root{font-kerning:normal;letter-spacing:.04em}
-button,input,textarea,select,option,optgroup,input::file-selector-button{letter-spacing:.04em}
-.summary-card-heading,.breakdown-toggle,.search-toggle{letter-spacing:.055em}
-#summary .summary-value,.number{letter-spacing:.045em}
+:root{font-kerning:normal;letter-spacing:.05em}
+button,input,textarea,select,option,optgroup,input::file-selector-button{letter-spacing:.05em}
+.summary-card-heading,.breakdown-toggle,.search-toggle{letter-spacing:.065em}
+#summary .summary-value,.number{letter-spacing:.055em}
 </style></head><body>
 <aside class="community-spotlight" aria-label="Community Spotlight"><h2>COMMUNITY SPOTLIGHT</h2><div class="spotlight-list">
 <details class="spotlight-entry"><summary><div class="spotlight-artists-preview" aria-hidden="true"><img src="lloyd-george-banner.png" alt="" loading="lazy"><img class="riff-studios-preview" src="riff-studios-preview.webp" alt="" loading="eager"><img src="rixx-javix-banner.webp" alt="" loading="lazy"></div><div class="spotlight-brief"><span class="spotlight-brief-text"><span class="spotlight-name">Licensed EVE Artists</span><span class="spotlight-teaser">Decorate Your Battlestation Today With Official Artwork</span></span><span class="spotlight-arrow" aria-hidden="true"></span></div></summary><div class="spotlight-expanded"><p>Bring New Eden to your battlestation with artwork from EVE artists. Explore beautiful watercolour scenes, detailed ship illustrations and technical designs inspired by the EVE universe.</p><div class="spotlight-artist-links"><a href="https://www.lloydgeorge.art" target="_blank" rel="noopener noreferrer"><img src="lloyd-george-banner.png" alt="Watercolour Art of Lloyd George banner" loading="lazy"><span class="artist-link-copy"><strong>Lloyd George Art</strong><span>Watercolour paintings capturing the beauty of New Eden.</span></span></a><a href="https://www.etsy.com/shop/RiffStudios?section_id=38551999" target="_blank" rel="noopener noreferrer"><img src="riff-studios-wordmark.webp" alt="Riff Studios technical line art banner" loading="lazy"><span class="artist-link-copy"><strong>Riff Studios</strong><span>Technical line art and detailed illustrations of ships and weapons from EVE Online and DUST 514.</span></span></a><a href="https://www.etsy.com/shop/RixxJavixStudio" target="_blank" rel="noopener noreferrer"><img src="rixx-javix-banner.webp" alt="Rixx Javix Studio banner" loading="lazy"><span class="artist-link-copy"><strong>Rixx Javix Studio</strong><span>Officially licensed EVE Online artwork by EVE Partner and Polaris Award winner Rixx Javix.</span></span></a></div></div></details>
