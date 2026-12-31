@@ -22,7 +22,9 @@
 :root{font-family:var(--site-font);color-scheme:dark;background:#0C1118;color:#B3BBC5}body{margin:0 auto;max-width:1120px;padding:24px}h1{margin:0 0 6px}small,.hint{color:#9FA9B5}.panel{background:#1B2635;border:1px solid #3C5065;border-radius:12px;padding:18px;margin:14px 0}textarea,input{box-sizing:border-box;width:100%;background:#101922;border:1px solid #566B80;color:#B3BBC5;padding:10px;border-radius:7px}textarea{height:170px;font-family:var(--site-font)}button{background:#235DB7;color:#E9EDF1;border:0;border-radius:7px;padding:10px 14px;cursor:pointer}button:disabled{opacity:.5;cursor:wait}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:14px}.item{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #3C5065;padding:9px 0;gap:12px}.item button{background:transparent;text-align:left;padding:5px;overflow-wrap:anywhere}.bad{color:#FF9CA3}.good{color:#4CD48B}.status{white-space:pre-wrap}.controls{display:flex;gap:12px;flex-wrap:wrap}.controls label{flex:1;min-width:140px}a{color:#88BFFF}.number{text-align:right;font-variant-numeric:tabular-nums;font-size:.9em}.toolbar{display:flex;gap:8px;flex-wrap:wrap}.label{font-weight:700}#summary{line-height:1.8}.result-list{max-height:520px;overflow-y:auto;overscroll-behavior:contain;padding-right:8px;scrollbar-gutter:stable}.searchbar{margin:10px 0 4px}.note{font-size:.9rem;line-height:1.5}.item>div:first-child{display:flex;align-items:center;min-width:0}.item .number{flex:none}.panel h2{margin-top:8px}.section-icon{width:32px;height:32px;object-fit:contain;vertical-align:middle;margin-right:9px;border-radius:5px}@media(max-width:600px){body{padding:12px}.panel{padding:12px}.result-list{max-height:430px}.number{font-size:.8em}}
 
 /* Shentox across the entire website, including inventory, descriptions and forms. */
-@font-face{font-family:"Shentox Site";src:url("Shentox%20SemiBold.ttf?v=20261230-sitewide") format("truetype");font-style:normal;font-weight:400;font-display:swap}
+/* Use the supplied Medium and SemiBold faces, not simulated bold. */
+@font-face{font-family:"Shentox Site";src:url("Shentox%20Medium.ttf?v=20261231-weights") format("truetype");font-style:normal;font-weight:400;font-display:swap}
+@font-face{font-family:"Shentox Site";src:url("Shentox%20SemiBold.ttf?v=20261231-weights") format("truetype");font-style:normal;font-weight:600;font-display:swap}
 h1,h2,button,.number,#summary strong,#summary b{font-family:var(--site-font);font-weight:600}
 button{letter-spacing:.07em}
 h1,h2{letter-spacing:.085em}
@@ -533,6 +535,19 @@ button,input,textarea,select,option,optgroup,input::file-selector-button{letter-
 /* Filled action buttons need sufficient contrast with their unchanged bright backgrounds. */
 #go,#copyrep{color:#F0F2F4}
 #copysell,.creator-platform-website{color:#F8F9FA}
+
+/* Medium for running text and controls; true SemiBold for headers and emphasis. */
+:root{font-weight:400;font-synthesis:style}
+h1,h2,h3,h4,h5,h6,strong,b,.spotlight-name,.search-toggle,.breakdown-toggle,.review-toggle,#summary .summary-heading,#summary .summary-card-heading{font-weight:600}
+button,input,textarea,select,option,optgroup,input::file-selector-button,.creator-platform{font-weight:400}
+
+
+/* Pasted inventory contents use the actual UltraLight face.
+   Keep the empty-field hint in Medium and other controls/results unchanged. */
+@font-face{font-family:"Shentox Inventory UltraLight";src:url("Shentox%20UltraLight.ttf?v=20261231-paste") format("truetype");font-style:normal;font-weight:400;font-display:swap}
+#inventory{font-family:"Shentox Inventory UltraLight",var(--site-font);font-weight:400}
+#inventory::placeholder{font-family:var(--site-font);font-weight:400}
+
 </style></head><body>
 <aside class="community-spotlight" aria-label="Community Spotlight"><h2>COMMUNITY SPOTLIGHT</h2><div class="spotlight-list">
 <details class="spotlight-entry"><summary><div class="spotlight-artists-preview" aria-hidden="true"><img src="lloyd-george-banner.png" alt="" loading="lazy"><img class="riff-studios-preview" src="riff-studios-preview.webp" alt="" loading="eager"><img src="rixx-javix-banner.webp" alt="" loading="lazy"></div><div class="spotlight-brief"><span class="spotlight-brief-text"><span class="spotlight-name">Licensed EVE Artists</span><span class="spotlight-teaser">Decorate Your Battlestation Today With Official Artwork</span></span><span class="spotlight-arrow" aria-hidden="true"></span></div></summary><div class="spotlight-expanded"><p>Bring New Eden to your battlestation with artwork from EVE artists. Explore beautiful watercolour scenes, detailed ship illustrations and technical designs inspired by the EVE universe.</p><div class="spotlight-artist-links"><a href="https://www.lloydgeorge.art" target="_blank" rel="noopener noreferrer"><img src="lloyd-george-banner.png" alt="Watercolour Art of Lloyd George banner" loading="lazy"><span class="artist-link-copy"><strong>Lloyd George Art</strong><span>Watercolour paintings capturing the beauty of New Eden.</span></span></a><a href="https://www.etsy.com/shop/RiffStudios?section_id=38551999" target="_blank" rel="noopener noreferrer"><img src="riff-studios-wordmark.webp" alt="Riff Studios technical line art banner" loading="lazy"><span class="artist-link-copy"><strong>Riff Studios</strong><span>Technical line art and detailed illustrations of ships and weapons from EVE Online and DUST 514.</span></span></a><a href="https://www.etsy.com/shop/RixxJavixStudio" target="_blank" rel="noopener noreferrer"><img src="rixx-javix-banner.webp" alt="Rixx Javix Studio banner" loading="lazy"><span class="artist-link-copy"><strong>Rixx Javix Studio</strong><span>Officially licensed EVE Online artwork by EVE Partner and Polaris Award winner Rixx Javix.</span></span></a></div></div></details>
