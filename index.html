@@ -717,11 +717,18 @@ document.querySelector('.spotlight-list').addEventListener('toggle',event=>{
     const mobileApply=document.getElementById('spotlight-apply-mobile');
     if(mobileApply)mobileApply.hidden=gutterWidth>=minWidth;
     if(gutterWidth<minWidth){sidebar.style.display='none';return;}
-    const width=Math.min(maxWidth,gutterWidth);
-    const left=pageEdge+(gutterWidth-width)/2;
+    sidebar.style.display='block';
+    // Reserve the same scrollbar space both before and after the sticky threshold.
+    // Where room permits, include that gutter in the outer width so cards retain
+    // their intended width, rather than shrinking as the sidebar becomes sticky.
+    sidebar.style.overflowY=window.CSS?.supports('scrollbar-gutter','stable')?'auto':'scroll';
+    sidebar.style.scrollbarGutter='stable';
+    const scrollGutter=Math.max(0,sidebar.offsetWidth-sidebar.clientWidth);
+    const width=Math.min(maxWidth+scrollGutter,gutterWidth);
+    const contentWidth=width-scrollGutter;
+    const left=Math.min(gutterRight-width,pageEdge+(gutterWidth-contentWidth)/2);
     sidebar.style.width=width+'px';
     sidebar.style.left=left+'px';
-    sidebar.style.display='block';
     // Preserve the original first-card alignment until scrolling reaches the
     // 20px sticky threshold; then keep the sidebar in the viewport.
     const firstCard=sidebar.querySelector('.spotlight-entry');
@@ -735,9 +742,7 @@ document.querySelector('.spotlight-list').addEventListener('toggle',event=>{
     // When an expanded card makes the sidebar taller than the window,
     // scroll its contents independently instead of cutting them off.
     sidebar.style.maxHeight=isSticky?'calc(100vh - 40px)':'none';
-    sidebar.style.overflowY=isSticky?'auto':'visible';
     sidebar.style.overscrollBehavior='contain';
-    sidebar.style.scrollbarGutter='stable';
     layoutCreatorRows();
   }
   function schedulePosition(){if(!frame)frame=requestAnimationFrame(positionSpotlight);}
@@ -788,12 +793,18 @@ document.querySelector('.spotlight-list').addEventListener('toggle',event=>{
       sidebar.style.width='';
       sidebar.style.maxHeight='';
       sidebar.style.overflowY='';
+      sidebar.style.scrollbarGutter='';
       alignSummaries(false);
       return;
     }
-    const width=Math.min(maxWidth,gutterWidth);
-    const left=gutterLeft+(gutterWidth-width)/2;
     sidebar.dataset.sidebar='true';
+    // Match the left sidebar's stable scrollbar reservation in both modes.
+    sidebar.style.overflowY=window.CSS?.supports('scrollbar-gutter','stable')?'auto':'scroll';
+    sidebar.style.scrollbarGutter='stable';
+    const scrollGutter=Math.max(0,sidebar.offsetWidth-sidebar.clientWidth);
+    const width=Math.min(maxWidth+scrollGutter,gutterWidth);
+    const contentWidth=width-scrollGutter;
+    const left=Math.min(viewportWidth-pageEdge-width,gutterLeft+(gutterWidth-contentWidth)/2);
     sidebar.style.width=width+'px';
     sidebar.style.left=left+'px';
     const heading=sidebar.querySelector('h2');
@@ -804,7 +815,6 @@ document.querySelector('.spotlight-list').addEventListener('toggle',event=>{
     sidebar.style.position=isSticky?'fixed':'absolute';
     sidebar.style.top=(isSticky?stickyTop:originalTop)+'px';
     sidebar.style.maxHeight=isSticky?'calc(100vh - 40px)':'none';
-    sidebar.style.overflowY=isSticky?'auto':'visible';
     alignSummaries(true);
   }
   function schedulePosition(){if(!frame)frame=requestAnimationFrame(positionUsefulWebsites);}
