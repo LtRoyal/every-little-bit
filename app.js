@@ -3,10 +3,10 @@ const $=id=>document.getElementById(id);
 // Public ESI region IDs and exact NPC station location IDs. The regional
 // order book is always filtered down to the chosen station.
 const MARKET_HUBS=Object.freeze({
- jita:Object.freeze({key:'jita',label:'Jita 4-4',stationName:'Jita IV - Moon 4 - Caldari Navy Assembly Plant',stationId:60003760,regionId:10000002,regionName:'The Forge',corporation:'Caldari Navy'}),
- amarr:Object.freeze({key:'amarr',label:'Amarr VIII (Oris)',stationName:'Amarr VIII (Oris) - Emperor Family Academy',stationId:60008494,regionId:10000043,regionName:'Domain',corporation:'Emperor Family'}),
- dodixie:Object.freeze({key:'dodixie',label:'Dodixie IX-20',stationName:'Dodixie IX - Moon 20 - Federation Navy Assembly Plant',stationId:60011866,regionId:10000032,regionName:'Sinq Laison',corporation:'Federation Navy'}),
- hek:Object.freeze({key:'hek',label:'Hek VIII-12',stationName:'Hek VIII - Moon 12 - Boundless Creation Factory',stationId:60005686,regionId:10000042,regionName:'Metropolis',corporation:'Boundless Creation'})
+ jita:Object.freeze({key:'jita',label:'Jita 4-4',stationName:'Jita IV - Moon 4 - Caldari Navy Assembly Plant',stationId:60003760,regionId:10000002,regionName:'The Forge',corporation:'Caldari Navy',faction:'Caldari Faction'}),
+ amarr:Object.freeze({key:'amarr',label:'Amarr VIII (Oris)',stationName:'Amarr VIII (Oris) - Emperor Family Academy',stationId:60008494,regionId:10000043,regionName:'Domain',corporation:'Emperor Family',faction:'Amarr Faction'}),
+ dodixie:Object.freeze({key:'dodixie',label:'Dodixie IX-20',stationName:'Dodixie IX - Moon 20 - Federation Navy Assembly Plant',stationId:60011866,regionId:10000032,regionName:'Sinq Laison',corporation:'Federation Navy',faction:'Gallente Faction'}),
+ hek:Object.freeze({key:'hek',label:'Hek VIII-12',stationName:'Hek VIII - Moon 12 - Boundless Creation Factory',stationId:60005686,regionId:10000042,regionName:'Metropolis',corporation:'Boundless Creation',faction:'Minmatar Faction'})
 });
 let activeMarketHubKey='jita',marketEpoch=0;
 const isMarketHub=key=>typeof key==='string'&&Object.prototype.hasOwnProperty.call(MARKET_HUBS,key);
@@ -38,6 +38,8 @@ function updateMarketLabels(){
  $('tax-station').textContent=hub.label;
  $('tax-corporation').textContent=hub.corporation;
  $('standing-corporation').textContent=hub.corporation;
+ $('tax-faction').textContent=hub.faction;
+ $('standing-faction').textContent=hub.faction;
 }
 function activateMarketHub(key){
  if(!isMarketHub(key))throw Error('Unknown trade hub');

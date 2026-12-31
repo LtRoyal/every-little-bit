@@ -769,8 +769,8 @@ document.querySelector('.spotlight-list').addEventListener('toggle',event=>{
   <details class="reprocessing-guide" id="tax-guide">
    <summary>Standing guide</summary>
    <div class="reprocessing-guide-content">
-    <p>At <span id="tax-station">Jita 4-4</span>, tax depends on effective <strong id="tax-corporation">Caldari Navy</strong> standing. Neutral standing gives 5% tax; 6.67 or above gives 0%. Player-owned structures set their own rates.</p>
-    <label for="navy-standing">Effective <span id="standing-corporation">Caldari Navy</span> standing</label>
+    <p>At <span id="tax-station">Jita 4-4</span>, tax depends on effective <strong id="tax-corporation">Caldari Navy</strong> or <strong id="tax-faction">Caldari Faction</strong> standing. Neutral standing gives 5% tax; 6.67 or above gives 0%. Player-owned structures set their own rates.</p>
+    <label for="navy-standing">Effective <span id="standing-corporation">Caldari Navy</span> or <span id="standing-faction">Caldari Faction</span> standing</label>
     <div class="standing-input"><input id="navy-standing" type="number" min="-10" max="10" step="any" placeholder="e.g. 4.25"><button type="button" id="apply-standing">Use rate</button></div>
     <p id="standing-message" class="hint" role="status"></p>
     <p class="hint">Tax is estimated in this calculator; the in-game fee is based on the estimated value of recovered materials. Enter a different rate manually if needed. Check your standing and tax when changing stations; the entered tax is not changed automatically.</p>
@@ -1038,6 +1038,6 @@ document.querySelector('.spotlight-list').addEventListener('toggle',event=>{
   schedulePosition();
 })();
 </script>
-<script src="app.js?v=20261231-live-hubs" defer></script><!-- Cloudflare Web Analytics: page views and visits -->
+<script src="app.js?v=20261231-standing-factions" defer></script><!-- Cloudflare Web Analytics: page views and visits -->
 <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"096987d7c9c546278eb214b837677eee"}'></script>
 </body></html>
