@@ -510,6 +510,23 @@ button,input,textarea,select,option,optgroup,input::file-selector-button{letter-
 .breakdown-heading-label{min-width:0}
 .breakdown-heading-label>span{min-width:0;overflow-wrap:anywhere}
 .result-panel-header h2 .section-icon,.breakdown-heading-label .section-icon{display:block;width:32px;height:32px;flex:0 0 32px;object-fit:contain;margin:0;transform:translateY(-2px)}
+
+
+/* Consistent result-row typography: item names, quantities and ISK prices. */
+:root{--result-text-size:.85rem}
+.item button,.item .item-quantity,.item .number,.review-row button,.review-row .item-quantity{font-size:var(--result-text-size);font-weight:400}
+.item .number,.item .item-quantity,.review-row .item-quantity{font-variant-numeric:tabular-nums}
+.result-list .hint.note{font-size:var(--result-text-size)}
+/* Bring displayed amounts closer to their surrounding labels while keeping summary hierarchy. */
+#summary .summary-value{font-size:clamp(1.05rem,2.1vw,1.35rem)}
+#summary .summary-card.recommended-total .summary-value{font-size:clamp(1.18rem,2.5vw,1.55rem)}
+#summary .summary-gain-percent{font-size:.9rem}
+.breakdown-table th,.breakdown-table td{font-size:.88rem}
+.breakdown-total{font-size:1rem}
+:is(#sellcount,#repcount,#nobuycount){font-size:.9em}
+@media(max-width:600px){:root{--result-text-size:.82rem}}
+@media(max-width:520px){.breakdown-table th,.breakdown-table td{font-size:.82rem}}
+
 </style></head><body>
 <aside class="community-spotlight" aria-label="Community Spotlight"><h2>COMMUNITY SPOTLIGHT</h2><div class="spotlight-list">
 <details class="spotlight-entry"><summary><div class="spotlight-artists-preview" aria-hidden="true"><img src="lloyd-george-banner.png" alt="" loading="lazy"><img class="riff-studios-preview" src="riff-studios-preview.webp" alt="" loading="eager"><img src="rixx-javix-banner.webp" alt="" loading="lazy"></div><div class="spotlight-brief"><span class="spotlight-brief-text"><span class="spotlight-name">Licensed EVE Artists</span><span class="spotlight-teaser">Decorate Your Battlestation Today With Official Artwork</span></span><span class="spotlight-arrow" aria-hidden="true"></span></div></summary><div class="spotlight-expanded"><p>Bring New Eden to your battlestation with artwork from EVE artists. Explore beautiful watercolour scenes, detailed ship illustrations and technical designs inspired by the EVE universe.</p><div class="spotlight-artist-links"><a href="https://www.lloydgeorge.art" target="_blank" rel="noopener noreferrer"><img src="lloyd-george-banner.png" alt="Watercolour Art of Lloyd George banner" loading="lazy"><span class="artist-link-copy"><strong>Lloyd George Art</strong><span>Watercolour paintings capturing the beauty of New Eden.</span></span></a><a href="https://www.etsy.com/shop/RiffStudios?section_id=38551999" target="_blank" rel="noopener noreferrer"><img src="riff-studios-wordmark.webp" alt="Riff Studios technical line art banner" loading="lazy"><span class="artist-link-copy"><strong>Riff Studios</strong><span>Technical line art and detailed illustrations of ships and weapons from EVE Online and DUST 514.</span></span></a><a href="https://www.etsy.com/shop/RixxJavixStudio" target="_blank" rel="noopener noreferrer"><img src="rixx-javix-banner.webp" alt="Rixx Javix Studio banner" loading="lazy"><span class="artist-link-copy"><strong>Rixx Javix Studio</strong><span>Officially licensed EVE Online artwork by EVE Partner and Polaris Award winner Rixx Javix.</span></span></a></div></div></details>
