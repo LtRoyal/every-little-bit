@@ -2,7 +2,7 @@
 <html lang="en" data-hub-theme="jita"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Every Little Bit</title>
 <link rel="icon" type="image/png" href="./every-little-bit-logo.png?v=20261230">
-<meta name="description" content="Sell or reprocess? Squeeze every last ISK out of your EVE Online loot using Jita 4-4 buy orders.">
+<meta name="description" content="Sell or reprocess? Squeeze every last ISK out of your EVE Online loot using buy orders at four major trade hubs.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Every Little Bit">
 <meta property="og:title" content="Every Little Bit — EVE Online Loot Calculator">
@@ -549,7 +549,7 @@ button,input,textarea,select,option,optgroup,input::file-selector-button,.creato
 #inventory::placeholder{font-family:var(--site-font);font-weight:400}
 
 
-/* Trade hub theme preview; market data stays Jita-only. */
+/* Trade hub theme and live station market selection. */
 :root[data-hub-theme="jita"]{--hub-page:#0C1118;--hub-panel:#1B2635;--hub-field:#101922;--hub-line:#3C5065;--hub-fine-line:#354453;--hub-input-line:#566B80;--hub-fine-input-line:#465565;--hub-hover-line:#526B85;--hub-hover:#25374B;--hub-surface-raised:#1B2C40;--hub-side-card:#1B2837;--hub-muted-line:#54677C;--hub-card-line:#4B6075;--hub-accent-line:#326278;--hub-bright-line:#287EB7;--hub-gradient-mid:#344B66;--hub-gradient-start:#263C56;--hub-gradient-bright:#476582;--hub-gradient-end:#1E3045;--hub-notice-surface:#243142;--hub-secondary-button:#2B4260;--hub-secondary-button-line:#788A9E;--hub-secondary-button-hover:#3B6088;--hub-action:#176BBC;--hub-action-hover:#197ED4;--hub-default-button:#235DB7}
 :root[data-hub-theme="amarr"]{--hub-page:#17140F;--hub-panel:#2B251B;--hub-field:#1B1812;--hub-line:#504535;--hub-fine-line:#493F31;--hub-input-line:#72624A;--hub-fine-input-line:#5F503C;--hub-hover-line:#766444;--hub-hover:#373026;--hub-surface-raised:#352D20;--hub-side-card:#2F291F;--hub-muted-line:#685941;--hub-card-line:#64553F;--hub-accent-line:#807044;--hub-bright-line:#9A814F;--hub-gradient-mid:#50422E;--hub-gradient-start:#403625;--hub-gradient-bright:#5E523C;--hub-gradient-end:#352D20;--hub-notice-surface:#332C21;--hub-secondary-button:#493C27;--hub-secondary-button-line:#907D5B;--hub-secondary-button-hover:#665534;--hub-action:#806839;--hub-action-hover:#987C44;--hub-default-button:#6D582F}
 :root[data-hub-theme="dodixie"]{--hub-page:#0D1512;--hub-panel:#1B2D25;--hub-field:#101E19;--hub-line:#345346;--hub-fine-line:#30473C;--hub-input-line:#527465;--hub-fine-input-line:#405F51;--hub-hover-line:#5A7D6A;--hub-hover:#263B30;--hub-surface-raised:#23392D;--hub-side-card:#203329;--hub-muted-line:#4E6B5C;--hub-card-line:#486556;--hub-accent-line:#48765D;--hub-bright-line:#558D6B;--hub-gradient-mid:#365747;--hub-gradient-start:#2B4436;--hub-gradient-bright:#4D7460;--hub-gradient-end:#243B2F;--hub-notice-surface:#25382E;--hub-secondary-button:#2D5140;--hub-secondary-button-line:#74927F;--hub-secondary-button-hover:#3C6A52;--hub-action:#346C4D;--hub-action-hover:#42865F;--hub-default-button:#2E5D45}
@@ -665,7 +665,7 @@ document.querySelector('.spotlight-list').addEventListener('toggle',event=>{
   <img id="hub-art" class="hub-art" src="hub-jita.png?v=20261231-factions" alt="Jita IV-4 — Caldari Navy Assembly Plant" width="2048" height="682">
   <img id="hub-sponsor-art" class="hub-sponsor-art" alt="" aria-hidden="true" width="2048" height="682">
   <div class="hub-switch">
-   <select id="hub-theme-select" aria-label="Change trade hub visual theme (prices currently use Jita 4-4)" aria-describedby="hub-preview-note">
+   <select id="hub-theme-select" aria-label="Change trade hub" aria-describedby="hub-preview-note" disabled>
     <option value="" hidden disabled selected>CHANGE TRADE HUB</option>
     <option value="jita">Jita IV - Moon 4 - Caldari Navy Assembly Plant</option>
     <option value="amarr">Amarr VIII (Oris) - Emperor Family Academy</option>
@@ -678,7 +678,7 @@ document.querySelector('.spotlight-list').addEventListener('toggle',event=>{
   <img src="every-little-bit-banner.png" alt="Every Little Bit — Squeeze every last ISK" width="1200" height="200">
  </div>
 
- <small id="hub-preview-note">Visual theme only — all calculations currently use Jita 4-4 buy orders.</small>
+ <small id="hub-preview-note">Market data: Jita 4-4 station buy orders.</small>
 </header>
 <script>
 (()=>{
@@ -724,7 +724,7 @@ document.querySelector('.spotlight-list').addEventListener('toggle',event=>{
    // label after selecting, while retaining both full station names in the menu.
    select.value='';
    select.title='Current trade hub: '+station;
-   select.setAttribute('aria-label','Change trade hub visual theme. Current theme: '+station+'. Prices use Jita 4-4.');
+   select.setAttribute('aria-label','Change trade hub. Current station: '+station);
    art.src=themes[key][0];
    art.alt=themes[key][1];
    art.width=themes[key][2];
@@ -732,8 +732,8 @@ document.querySelector('.spotlight-list').addEventListener('toggle',event=>{
    sponsorArt.src=themes[key][0];
    queueStationSpacing();
  }
- // Preview state is intentionally separate from the saved calculation/snapshot.
- select.addEventListener('change',()=>setTheme(select.value));
+ // The calculator owns station changes, including restored frozen snapshots.
+ window.ELBSetHubTheme=setTheme;
  setTheme('jita');
  if(document.fonts?.ready)document.fonts.ready.then(queueStationSpacing);
  if(typeof ResizeObserver==='function')new ResizeObserver(queueStationSpacing).observe(select);
@@ -742,7 +742,7 @@ document.querySelector('.spotlight-list').addEventListener('toggle',event=>{
 </script>
 <section class="panel" aria-label="About Every Little Bit" style="border-color:var(--hub-line,#3C5065);margin-top:10px">
   <div style="color:#F8B547;font-weight:700;margin-bottom:8px">Make every bit of ISK count.</div>
-  <p style="margin:0;line-height:1.6">Some items are worth more when reprocessed into their component materials rather than when sold directly to buy orders. Every Little Bit compares both values using Jita 4-4 buy prices, helping you decide whether to <strong style="color:#2DB5CE">SELL</strong> or <strong style="color:#F8B547">REPROCESS</strong> to squeeze every last ISK!</p>
+  <p style="margin:0;line-height:1.6">Some items are worth more when reprocessed into their component materials rather than when sold directly to buy orders. Every Little Bit compares both values using buy prices from your selected trade hub, helping you decide whether to <strong style="color:#2DB5CE">SELL</strong> or <strong style="color:#F8B547">REPROCESS</strong> to squeeze every last ISK!</p>
 </section>
 <div class="panel"><h2>Inventory</h2><p class="hint">Copy items from your cargo, hangar or containers and paste them into the box below. Repackaging and stacking are not required. o7</p>
 <textarea id="inventory" placeholder="Paste items here"></textarea>
@@ -769,11 +769,11 @@ document.querySelector('.spotlight-list').addEventListener('toggle',event=>{
   <details class="reprocessing-guide" id="tax-guide">
    <summary>Standing guide</summary>
    <div class="reprocessing-guide-content">
-    <p>At Jita 4-4, tax depends on effective <strong>Caldari Navy</strong> standing. Neutral standing gives 5% tax; 6.67 or above gives 0%. Player-owned structures set their own rates.</p>
-    <label for="navy-standing">Effective Caldari Navy standing</label>
+    <p>At <span id="tax-station">Jita 4-4</span>, tax depends on effective <strong id="tax-corporation">Caldari Navy</strong> standing. Neutral standing gives 5% tax; 6.67 or above gives 0%. Player-owned structures set their own rates.</p>
+    <label for="navy-standing">Effective <span id="standing-corporation">Caldari Navy</span> standing</label>
     <div class="standing-input"><input id="navy-standing" type="number" min="-10" max="10" step="any" placeholder="e.g. 4.25"><button type="button" id="apply-standing">Use rate</button></div>
     <p id="standing-message" class="hint" role="status"></p>
-    <p class="hint">Tax is estimated in this calculator; the in-game fee is based on the estimated value of recovered materials. Enter a different rate manually if needed.</p>
+    <p class="hint">Tax is estimated in this calculator; the in-game fee is based on the estimated value of recovered materials. Enter a different rate manually if needed. Check your standing and tax when changing stations; the entered tax is not changed automatically.</p>
    </div>
   </details>
   </div>
@@ -788,7 +788,7 @@ document.querySelector('.spotlight-list').addEventListener('toggle',event=>{
 </details>
 <div class="grid"><div class="panel"><div class="result-panel-header"><h2><img class="section-icon" src="sell-icon.png" alt="" aria-hidden="true"><span>Better to SELL <span id="sellcount">(0)</span></span></h2><button id="copysell" type="button" aria-label="Copy SELL list" disabled>Copy List</button></div><div id="sell" class="result-list">No items yet</div></div><div class="panel"><div class="result-panel-header"><h2><img class="section-icon" src="reprocess-icon.png" alt="" aria-hidden="true"><span>Better to REPROCESS <span id="repcount">(0)</span></span></h2><button id="copyrep" type="button" aria-label="Copy REPROCESS list" disabled>Copy List</button></div><div id="rep" class="result-list">No items yet</div></div></div>
 
-<div id="noBuyPanel" class="panel no-buy-panel" aria-label="Items without sufficient Jita buy orders" hidden><h2><span class="no-buy-heading"><span aria-hidden="true">⚠</span> No Buy Orders Available <span id="nobuycount">(0)</span></span></h2><p class="hint note">Items with no Jita 4-4 buy orders or insufficient volume to sell the full quantity. Reprocessing values, when available, are informational—not a verified recommendation.</p><div id="nobuy" class="result-list">No items</div></div>
+<div id="noBuyPanel" class="panel no-buy-panel" aria-label="Items without sufficient buy orders at the selected station" hidden><h2><span class="no-buy-heading"><span aria-hidden="true">⚠</span> No Buy Orders Available <span id="nobuycount">(0)</span></span></h2><p class="hint note">Items with no buy orders at your selected station or insufficient volume to sell the full quantity. Reprocessing values, when available, are informational—not a verified recommendation.</p><div id="nobuy" class="result-list">No items</div></div>
 
 <div class="panel breakdown-panel" aria-label="Reprocessing Breakdown">
  <details id="breakdown-details">
@@ -797,7 +797,7 @@ document.querySelector('.spotlight-list').addEventListener('toggle',event=>{
   <div id="breakdown-body" class="breakdown-scroll"></div>
  </details>
 </div>
-<div class="panel"><h2>Summary</h2><div id="summary">No verified results yet.</div><p class="hint">Click an item name to copy it. Results are sorted A–Z. Only Jita 4-4 station buy orders count. No invented prices. Market data is cached by Fenris Creations (formerly CCP Games); fees and hauling are excluded. Items without reliable valuations will be flagged in the calculation status. Reprocessing-only values are not counted as verified gains versus selling.</p></div>
+<div class="panel"><h2>Summary</h2><div id="summary">No verified results yet.</div><p class="hint">Click an item name to copy it. Results are sorted A–Z. Only buy orders at the selected station count. No invented prices. Market data is cached by Fenris Creations (formerly CCP Games); fees and hauling are excluded. Items without reliable valuations will be flagged in the calculation status. Reprocessing-only values are not counted as verified gains versus selling.</p></div>
 
 
 
@@ -1038,6 +1038,6 @@ document.querySelector('.spotlight-list').addEventListener('toggle',event=>{
   schedulePosition();
 })();
 </script>
-<script src="app.js?v=20261230-bold-blue" defer></script><!-- Cloudflare Web Analytics: page views and visits -->
+<script src="app.js?v=20261231-live-hubs" defer></script><!-- Cloudflare Web Analytics: page views and visits -->
 <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"096987d7c9c546278eb214b837677eee"}'></script>
 </body></html>

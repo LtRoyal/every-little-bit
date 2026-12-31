@@ -1,5 +1,19 @@
 'use strict';
-const $=id=>document.getElementById(id), STATION=60003760, REGION=10000002;
+const $=id=>document.getElementById(id);
+// Public ESI region IDs and exact NPC station location IDs. The regional
+// order book is always filtered down to the chosen station.
+const MARKET_HUBS=Object.freeze({
+ jita:Object.freeze({key:'jita',label:'Jita 4-4',stationName:'Jita IV - Moon 4 - Caldari Navy Assembly Plant',stationId:60003760,regionId:10000002,regionName:'The Forge',corporation:'Caldari Navy'}),
+ amarr:Object.freeze({key:'amarr',label:'Amarr VIII (Oris)',stationName:'Amarr VIII (Oris) - Emperor Family Academy',stationId:60008494,regionId:10000043,regionName:'Domain',corporation:'Emperor Family'}),
+ dodixie:Object.freeze({key:'dodixie',label:'Dodixie IX-20',stationName:'Dodixie IX - Moon 20 - Federation Navy Assembly Plant',stationId:60011866,regionId:10000032,regionName:'Sinq Laison',corporation:'Federation Navy'}),
+ hek:Object.freeze({key:'hek',label:'Hek VIII-12',stationName:'Hek VIII - Moon 12 - Boundless Creation Factory',stationId:60005686,regionId:10000042,regionName:'Metropolis',corporation:'Boundless Creation'})
+});
+let activeMarketHubKey='jita',marketEpoch=0;
+const isMarketHub=key=>typeof key==='string'&&Object.prototype.hasOwnProperty.call(MARKET_HUBS,key);
+const marketHub=()=>MARKET_HUBS[activeMarketHubKey];
+const marketContext=()=>({hub:marketHub(),epoch:marketEpoch});
+const isCurrentMarket=context=>context.epoch===marketEpoch&&context.hub.key===activeMarketHubKey;
+const MARKET_CACHE_TTL=300_000;
 const isk=n=>Number(n).toLocaleString('en-GB',{maximumFractionDigits:0})+' ISK';
 const sort=(a,b)=>a.name.localeCompare(b.name,'en',{sensitivity:'base'});
 let dataset=null,results=[],valuingItems=false;
@@ -7,13 +21,68 @@ const ordersCache=new Map(),ammoCache=new Map();
 let breakdownVersion=0,breakdownLoaded=-1,snapshotBuildingBreakdown=false;
 const materialNameCache=new Map();
 // ESI Date/HTTP Age describe the response, not a guaranteed market-price snapshot.
-const marketInfo={lastFetched:null,esiDate:null,ageSeconds:null,requests:0,reused:0,recipeGenerated:null};
+const marketInfo={lastFetched:null,esiDate:null,ageSeconds:null,requests:0,reused:0,recipeGenerated:null,frozen:false};
+function resetMarketActivity(){
+ marketEpoch++;
+ Object.assign(marketInfo,{lastFetched:null,esiDate:null,ageSeconds:null,requests:0,reused:0,frozen:false});
+ // Retain fresh station-specific entries, never stale entries across runs.
+ const now=Date.now();
+ for(const [key,entry] of ordersCache)if(!entry.pending&&entry.expiresAt<=now)ordersCache.delete(key);
+}
+function noteMarketFetchTime(when){
+ if(when&&(!marketInfo.lastFetched||when>marketInfo.lastFetched))marketInfo.lastFetched=when;
+}
+function updateMarketLabels(){
+ const hub=marketHub();
+ $('hub-preview-note').textContent='Market data: '+hub.label+' station buy orders.';
+ $('tax-station').textContent=hub.label;
+ $('tax-corporation').textContent=hub.corporation;
+ $('standing-corporation').textContent=hub.corporation;
+}
+function activateMarketHub(key){
+ if(!isMarketHub(key))throw Error('Unknown trade hub');
+ activeMarketHubKey=key;
+ if(typeof window.ELBSetHubTheme==='function')window.ELBSetHubTheme(key);
+ updateMarketLabels();
+}
+function lockMarketControls(locked){
+ $('go').disabled=locked;
+ $('hub-theme-select').disabled=locked;
+}
+function removeFrozenSnapshotNotice(){
+ const notice=$('snapshot-notice');if(notice)notice.remove();
+}
+function selectMarketHub(key){
+ if(!isMarketHub(key)||$('go').disabled||$('hub-theme-select').disabled){
+  activateMarketHub(activeMarketHubKey);
+  return false;
+ }
+ if(key===activeMarketHubKey){activateMarketHub(key);return true}
+ const hadResults=results.length>0;
+ // Never leave another station's results displayed beneath the selected hub.
+ activateMarketHub(key);
+ resetMarketActivity();
+ results=[];breakdownVersion++;breakdownLoaded=-1;
+ $('breakdown-details').open=false;
+ resetBreakdown();hideCalculationProgress();clearSnapshotAddress();removeFrozenSnapshotNotice();
+ $('share-status').hidden=true;
+ $('navy-standing').value='';$('standing-message').textContent='';
+ if(hadResults)render();
+ $('status').textContent='Market changed to '+marketHub().label+'. Review your reprocessing tax, then click Calculate.';
+ updateMarketInfo();
+ return true;
+}
+function setupMarketHubs(){
+ activateMarketHub('jita');
+ $('hub-theme-select').addEventListener('change',()=>selectMarketHub($('hub-theme-select').value));
+}
 function marketTime(date){if(!date)return 'Not yet retrieved';const d=new Date(date);if(Number.isNaN(d.getTime()))return 'Unknown';return d.toLocaleString('en-GB',{year:'numeric',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit',timeZoneName:'short'});}
 function updateMarketInfo(){
  let el=$('marketDataInfo');
  if(!el){el=document.createElement('p');el.id='marketDataInfo';el.className='hint note';el.style.cssText='line-height:1.6;margin:10px 0;white-space:pre-line';$('dataStatus').insertAdjacentElement('afterend',el)}
- const cache=marketInfo.requests?`${marketInfo.requests} market API request(s); ${marketInfo.reused} cached result(s) reused in this calculation.`:'No market orders requested yet.';
- el.textContent=`Market source: Fenris Creations (formerly CCP Games) EVE ESI — The Forge, Jita 4-4 station buy orders.\nLast market request: ${marketTime(marketInfo.lastFetched)}.\nReprocessing recipe file generated: ${marketInfo.recipeGenerated||'Unknown'}.\n${cache} Retrieval time is not the time Fenris Creations last changed prices; ESI data may be cached.`;
+ const cache=marketInfo.frozen?'No live market orders requested while viewing this snapshot.':(marketInfo.requests||marketInfo.reused)?`${marketInfo.requests} market API request(s); ${marketInfo.reused} cached result(s) reused in this calculation.`:'No market orders requested yet.';
+ el.textContent=`Market source: Fenris Creations (formerly CCP Games) EVE ESI — ${marketHub().regionName}, ${marketHub().stationName} station buy orders.\nLast market request: ${marketTime(marketInfo.lastFetched)}.\nReprocessing recipe file generated: ${marketInfo.recipeGenerated||'Unknown'}.\n${cache} Retrieval time is not the time Fenris Creations last changed prices; ESI data may be cached.`;
+ if(marketInfo.frozen)el.textContent+='\nFrozen snapshot — prices have not been refreshed.';
 }
 updateMarketInfo();
 // Shared queue: no more than four ESI requests can be in flight, including
@@ -121,29 +190,49 @@ async function resolveTypeId(name){
  typeIdCache.set(key,job);
  try{return await job}catch(e){typeIdCache.delete(key);throw e}
 }
-async function getOrders(typeId){
- if(ordersCache.has(typeId)){marketInfo.reused++;scheduleMarketInfo();return ordersCache.get(typeId);}
+async function getOrders(typeId,context=marketContext()){
+ const {hub,epoch}=context;
+ // Each station has its own buy-order cache, even if an item exists everywhere.
+ const key=hub.regionId+':'+hub.stationId+':'+typeId;
+ const cached=ordersCache.get(key);
+ if(cached&&(cached.pending||cached.epoch===epoch||cached.expiresAt>Date.now())){
+  if(isCurrentMarket(context)){cached.epoch=epoch;marketInfo.reused++;scheduleMarketInfo()}
+  const orders=await cached.promise;
+  if(isCurrentMarket(context)){noteMarketFetchTime(cached.fetchedAt);scheduleMarketInfo()}
+  return orders;
+ }
+ const entry={epoch,pending:true,expiresAt:Infinity,fetchedAt:null,promise:null};
  const job=(async()=>{let all=[];
   for(let page=1;page<=100;page++){
-   const url=`https://esi.evetech.net/latest/markets/${REGION}/orders/?order_type=buy&type_id=${typeId}&page=${page}`;
+   const url=`https://esi.evetech.net/latest/markets/${hub.regionId}/orders/?order_type=buy&type_id=${typeId}&page=${page}`;
    const {response,data}=await fetchEsi(url,undefined,response=>{
-     marketInfo.lastFetched=new Date().toISOString();marketInfo.requests++;
-     const dateHeader=response.headers.get('date'),ageHeader=response.headers.get('age');
-     if(dateHeader&&!Number.isNaN(Date.parse(dateHeader)))marketInfo.esiDate=dateHeader;
-     if(ageHeader!==null&&Number.isFinite(Number(ageHeader)))marketInfo.ageSeconds=Number(ageHeader);
-     scheduleMarketInfo();
+    const now=Date.now();entry.fetchedAt=new Date(now).toISOString();
+    // ESI caches market orders for up to five minutes. Honour an earlier
+    // Expires header, when exposed, and never retain completed data indefinitely.
+    const expires=Date.parse(response.headers.get('expires')||'');
+    entry.expiresAt=Math.min(entry.expiresAt,now+MARKET_CACHE_TTL,Number.isFinite(expires)?expires:Infinity);
+    // A previous hub's pending request must not alter this hub's UI/timestamp.
+    if(!isCurrentMarket(context))return;
+    noteMarketFetchTime(entry.fetchedAt);marketInfo.requests++;
+    const dateHeader=response.headers.get('date'),ageHeader=response.headers.get('age');
+    if(dateHeader&&!Number.isNaN(Date.parse(dateHeader)))marketInfo.esiDate=dateHeader;
+    if(ageHeader!==null&&Number.isFinite(Number(ageHeader)))marketInfo.ageSeconds=Number(ageHeader);
+    scheduleMarketInfo();
    });
-   if(!response.ok)throw Error(`ESI error ${response.status} for type ${typeId}`);
+   if(!response.ok)throw Error(`ESI error ${response.status} for type ${typeId} at ${hub.label}`);
    if(!Array.isArray(data))throw Error('Unexpected ESI response');
-   all.push(...data.filter(o=>o.location_id===STATION&&o.is_buy_order===true&&o.volume_remain>0));
+   all.push(...data.filter(o=>o.location_id===hub.stationId&&o.is_buy_order===true&&o.volume_remain>0));
    const pages=Number(response.headers.get('x-pages')||1);if(page>=pages)break;
    if(page===100)throw Error('Too many market pages; cannot verify full buy-order depth');
   }return all.sort((a,b)=>b.price-a.price);
- })();ordersCache.set(typeId,job);try{return await job}catch(e){ordersCache.delete(typeId);throw e}
+ })();
+ entry.promise=job;ordersCache.set(key,entry);
+ try{return await job}catch(e){if(ordersCache.get(key)===entry)ordersCache.delete(key);throw e}
+ finally{entry.pending=false}
 }
 function fillValue(orders,qty){let left=qty,total=0;for(const o of orders){if(left<=0)break;const take=Math.min(left,o.volume_remain);total+=take*o.price;left-=take}return left===0?total:null}
-async function price(typeId,qty){return fillValue(await getOrders(typeId),qty)}
-async function buyOrderStatus(typeId,qty){const orders=await getOrders(typeId);const available=orders.reduce((sum,o)=>sum+o.volume_remain,0);return available===0?'No Jita 4-4 buy orders available':`Insufficient Jita 4-4 buy-order volume (${available.toLocaleString('en-GB')} available for ${qty.toLocaleString('en-GB')} units)`;}
+async function price(typeId,qty,context=marketContext()){return fillValue(await getOrders(typeId,context),qty)}
+async function buyOrderStatus(typeId,qty,context=marketContext()){const orders=await getOrders(typeId,context);const available=orders.reduce((sum,o)=>sum+o.volume_remain,0);return available===0?`No ${context.hub.label} buy orders available`:`Insufficient ${context.hub.label} buy-order volume (${available.toLocaleString('en-GB')} available for ${qty.toLocaleString('en-GB')} units)`;}
 function makeRow(item){
  const wrap=document.createElement('div'),d=document.createElement('div');d.className='item';
  const left=document.createElement('div');
@@ -161,7 +250,7 @@ function makeRow(item){
  if(item.ammo&&item.action==='REPROCESS'){const detail=document.createElement('div');detail.className='hint note';detail.textContent=`Reprocess ${item.meltQty.toLocaleString('en-GB')} · Remaining ${item.remainder.toLocaleString('en-GB')} (sell)`;left.append(detail)}
  const right=document.createElement('span');right.className='number';right.textContent=item.best==null?'':isk(item.best);d.append(left,right);wrap.append(d);
  if(item.action==='NO_BUY'){const note=document.createElement('div');note.className='hint note';note.textContent=item.buyStatus||'No valid buy orders for the full quantity';wrap.append(note);if(item.meltValuationComplete&&item.meltValue!=null){const value=document.createElement('div');value.className='hint note';value.textContent=`Potential reprocessing value: ${isk(item.meltValue)} (not a verified gain over selling)`;wrap.append(value)}}
- if(item.sellOnly){const note=document.createElement('div');note.className='hint note';note.textContent=item.action==='NO_BUY'?'No reprocessing recipe available; cannot currently sell the full quantity to Jita buy orders.':'No reprocessing recipe available; better to sell to buy orders';wrap.append(note)}
+ if(item.sellOnly){const note=document.createElement('div');note.className='hint note';note.textContent=item.action==='NO_BUY'?`No reprocessing recipe available; cannot currently sell the full quantity to ${marketHub().label} buy orders.`:'No reprocessing recipe available; better to sell to buy orders';wrap.append(note)}
  if(item.reason||item.action==='REVIEW'){const note=document.createElement('div');note.className='hint bad';note.textContent=item.reason||'A reliable market or reprocessing value could not be established.';wrap.append(note)}
  if(item.action==='SELL' && !item.sellOnly){
   const note=document.createElement('div');note.className='hint note';
@@ -174,7 +263,7 @@ function makeRow(item){
  }
  if(item.action==='REPROCESS'){
   const note=document.createElement('div');note.className='hint note';
-  note.textContent=item.sell==null?`Sell: unavailable (insufficient Jita buy-order volume) · Melt: ${isk(item.meltValue)}`:`Sell all: ${isk(item.sell)} · Melt: ${isk(item.meltValue)} · Extra: ${isk(item.rep-item.sell)}`;
+  note.textContent=item.sell==null?`Sell: unavailable (insufficient ${marketHub().label} buy-order volume) · Melt: ${isk(item.meltValue)}`:`Sell all: ${isk(item.sell)} · Melt: ${isk(item.meltValue)} · Extra: ${isk(item.rep-item.sell)}`;
   wrap.append(note);
  }return wrap;
 }
@@ -188,7 +277,7 @@ function render(){
  }
  const valued=results.filter(x=>x.action==='SELL'||x.action==='REPROCESS');
  const comparable=valued.filter(x=>x.sell!=null);
- const total=comparable.reduce((s,x)=>s+x.sell,0); // All-sold scenario: direct Jita buy-order proceeds, never recommended melt values.
+ const total=comparable.reduce((s,x)=>s+x.sell,0); // All-sold scenario: direct selected-station buy-order proceeds, never recommended melt values.
  const extra=comparable.reduce((s,x)=>s+x.best-x.sell,0);
  const leftoverTotal=valued.filter(x=>x.action==='REPROCESS').reduce((s,x)=>s+(x.leftoverValue||0),0);
  const sellTotal=valued.filter(x=>x.action==='SELL').reduce((s,x)=>s+x.best,0)+leftoverTotal;
@@ -251,7 +340,7 @@ function render(){
  const meltNote=document.createElement('p');meltNote.className='hint note';
  meltNote.textContent=allMeltKnown?`All-melt total includes verified recoverable materials. ${sellOnlyCount?sellOnlyCount+' item(s) have no recipe in the current data and are treated as sell-only; their sell value is excluded from the all-melt total. ':''}Items below their minimum reprocessing batch contribute zero; leftovers are excluded.`:`Full all-melt total unavailable: ${meltMissing.length} of ${results.length} item(s) lack verified melt values. ${meltVerified.length?'The figure above is a verified partial total, NOT the value of melting everything.':'No verified melting values are available.'} Missing: ${meltMissing.slice(0,8).map(x=>x.name).join(', ')}${meltMissing.length>8?', …':''}. Leftover units are excluded.`;
  summary.append(meltNote);
- if(noBuyCount){const note=document.createElement('p');note.className='hint note';note.textContent=`${noBuyCount} item(s) lack sufficient Jita 4-4 buy orders and are excluded from verified selling comparisons and total potential ISK. Any displayed melt values are informational only.`;summary.append(note)}
+ if(noBuyCount){const note=document.createElement('p');note.className='hint note';note.textContent=`${noBuyCount} item(s) lack sufficient ${marketHub().label} buy orders and are excluded from verified selling comparisons and total potential ISK. Any displayed melt values are informational only.`;summary.append(note)}
  if(reviewCount){
   const warning=document.createElement('details');warning.id='review-details';warning.className='summary-review-warning';warning.open=reviewWasOpen;
   const toggle=document.createElement('summary');toggle.className='review-toggle';
@@ -284,11 +373,12 @@ function ensureCalculationProgress(){
  #elb-nobuy-toggle:focus-visible{outline:2px solid #FFAB68;outline-offset:5px;border-radius:4px}
  `;document.head.append(style);
  panel=document.createElement('div');panel.id='elb-progress';panel.hidden=true;panel.setAttribute('role','group');panel.setAttribute('aria-label','Calculation progress');
- panel.innerHTML='<div class="elb-progress-title">Calculating your loot’s value…</div><div class="elb-progress-description">Larger inventories may take a little longer to process. Every Little Bit is checking Jita 4-4 buy orders and reprocessing values to help you get the most ISK from your loot.</div><div class="elb-progress-track" role="progressbar" aria-label="Items checked" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="elb-progress-fill"></div></div><div class="elb-progress-count">0 / 0 items checked</div>';
+ panel.innerHTML='<div class="elb-progress-title">Calculating your loot’s value…</div><div class="elb-progress-description">Larger inventories may take a little longer to process. Every Little Bit is checking station buy orders and reprocessing values to help you get the most ISK from your loot.</div><div class="elb-progress-track" role="progressbar" aria-label="Items checked" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="elb-progress-fill"></div></div><div class="elb-progress-count">0 / 0 items checked</div>';
  $('status').insertAdjacentElement('beforebegin',panel);return panel;
 }
 function setCalculationProgress(done,total){
  const panel=ensureCalculationProgress();panel.hidden=false;
+ panel.querySelector('.elb-progress-description').textContent='Larger inventories may take a little longer to process. Every Little Bit is checking '+marketHub().label+' buy orders and reprocessing values.';
  const percent=total?Math.floor(100*done/total):0;
  panel.querySelector('.elb-progress-fill').style.width=percent+'%';
  const track=panel.querySelector('[role="progressbar"]');track.setAttribute('aria-valuenow',String(percent));
@@ -308,14 +398,14 @@ function ensureNoBuyToggle(){
  button.addEventListener('click',()=>{const open=button.getAttribute('aria-expanded')!=='true';button.setAttribute('aria-expanded',String(open));content.hidden=!open;});
 }
 ensureNoBuyToggle();
-async function evaluateItem(item,y,t){
+async function evaluateItem(item,y,t,context=marketContext()){
    const def=dataset[item.name.toLowerCase()];
     if(!def){
      try{
       const typeId=await resolveTypeId(item.name);
-      const sell=await price(typeId,item.qty);
+      const sell=await price(typeId,item.qty,context);
       if(sell!==null)return {...item,action:'SELL',sell,best:sell,sellOnly:true,meltValue:null,meltValuationComplete:false};
-      else return {...item,action:'NO_BUY',sell:null,sellOnly:true,buyStatus:await buyOrderStatus(typeId,item.qty),meltValue:null,meltValuationComplete:false};
+      else return {...item,action:'NO_BUY',sell:null,sellOnly:true,buyStatus:await buyOrderStatus(typeId,item.qty,context),meltValue:null,meltValuationComplete:false};
      }catch(e){return {...item,action:'REVIEW',meltValue:null,meltValuationComplete:false,reason:'Missing recipe; item/market lookup failed: '+e.message}}
     }
    try{
@@ -325,13 +415,13 @@ async function evaluateItem(item,y,t){
     const ammo=portion>1;
     const meltQty=Math.floor(item.qty/portion)*portion;
     const remainder=item.qty-meltQty;
-    const sell=await price(def.id,item.qty);
-    const leftoverValue=remainder?await price(def.id,remainder):0;
+    const sell=await price(def.id,item.qty,context);
+    const leftoverValue=remainder?await price(def.id,remainder,context):0;
     let meltValue=0,failure=null;
     const recoveredMaterials=[];
     if(meltQty===0){
      if(sell!==null)return {...item,ammo,meltQty,remainder,meltValue:0,meltValuationComplete:true,sell,best:sell,action:'SELL',reason:`Fewer than ${portion} units required for a reprocessing batch; remaining ${remainder} must be sold.`};
-     else return {...item,ammo,meltQty,remainder,meltValue:0,meltValuationComplete:true,action:'NO_BUY',buyStatus:await buyOrderStatus(def.id,item.qty)};
+     else return {...item,ammo,meltQty,remainder,meltValue:0,meltValuationComplete:true,action:'NO_BUY',buyStatus:await buyOrderStatus(def.id,item.qty,context)};
     }
     // Build the recipe first; independent material market lookups can run together.
     // Preserve recipe order when applying values and reporting the first failure.
@@ -341,28 +431,28 @@ async function evaluateItem(item,y,t){
      recoveredMaterials.push({id:materialId,qty:units});
     }
     if(!failure){
-     const materialValues=await Promise.all(recoveredMaterials.map(m=>price(m.id,m.qty).then(value=>({value}),error=>({error}))));
+     const materialValues=await Promise.all(recoveredMaterials.map(m=>price(m.id,m.qty,context).then(value=>({value}),error=>({error}))));
      for(let j=0;j<recoveredMaterials.length;j++){
       const outcome=materialValues[j];
       if(outcome.error)throw outcome.error;
-      if(outcome.value===null){failure=`Insufficient Jita buy orders for material type ${recoveredMaterials[j].id}`;break}
+      if(outcome.value===null){failure=`Insufficient ${context.hub.label} buy orders for material type ${recoveredMaterials[j].id}`;break}
       meltValue+=outcome.value;
      }
     }
     const meltValuationComplete=failure===null;
-    if(remainder&&leftoverValue===null)failure=failure||'Insufficient Jita buy orders for remaining units';
+    if(remainder&&leftoverValue===null)failure=failure||`Insufficient ${context.hub.label} buy orders for remaining units`;
     const rep=failure?null:meltValue+leftoverValue;
     const details={ammo,meltQty,remainder,meltValue,leftoverValue,meltValuationComplete,recoveredMaterials};
     if(failure){
      if(sell!==null)return {...item,...details,sell,best:sell,action:'SELL',reason:`Reprocessing comparison unavailable: ${failure}`};
-     else return {...item,...details,action:'NO_BUY',sell:null,buyStatus:await buyOrderStatus(def.id,item.qty),reason:`Reprocessing valuation incomplete: ${failure}`};
-    }else if(sell===null)return {...item,...details,sell:null,rep,action:'NO_BUY',buyStatus:await buyOrderStatus(def.id,item.qty)};
+     else return {...item,...details,action:'NO_BUY',sell:null,buyStatus:await buyOrderStatus(def.id,item.qty,context),reason:`Reprocessing valuation incomplete: ${failure}`};
+    }else if(sell===null)return {...item,...details,sell:null,rep,action:'NO_BUY',buyStatus:await buyOrderStatus(def.id,item.qty,context)};
     else return {...item,...details,sell,rep,best:Math.max(sell,rep),action:rep>sell?'REPROCESS':'SELL'};
    }catch(e){return {...item,action:'REVIEW',reason:'Market lookup failed: '+e.message}}
 
 }
 async function calculate(){
- const btn=$('go');if(btn.disabled)return;btn.disabled=true;hideCalculationProgress();clearSnapshotAddress();results=[];if($('review-details'))$('review-details').open=false;breakdownVersion++;breakdownLoaded=-1;resetBreakdown();marketInfo.requests=0;marketInfo.reused=0;updateMarketInfo();
+ const btn=$('go');if(btn.disabled)return;lockMarketControls(true);hideCalculationProgress();clearSnapshotAddress();removeFrozenSnapshotNotice();$('share-status').hidden=true;results=[];if($('review-details'))$('review-details').open=false;breakdownVersion++;breakdownLoaded=-1;resetBreakdown();resetMarketActivity();const context=marketContext();updateMarketInfo();
  try{
   const{items,bad}=parseInventory($('inventory').value);if(!items.length)throw Error('Paste valid EVE item rows first.');
   const y=Number($('yield').value)/100,t=Number($('tax').value)/100;
@@ -376,7 +466,7 @@ async function calculate(){
   async function checkItems(){
    while(next<items.length){
     const i=next++,item=items[i];
-    try{completed[i]=await evaluateItem(item,y,t)}
+    try{completed[i]=await evaluateItem(item,y,t,context)}
     catch(e){completed[i]={...item,action:'REVIEW',reason:'Item valuation failed: '+e.message}}
     done++;
     // Reflect actual completions, not the number of started jobs.
@@ -395,10 +485,10 @@ async function calculate(){
   if(workerFailure)throw workerFailure.reason;
   valuingItems=false;
   updateMarketInfo();
-  $('status').textContent=`Finished: ${results.filter(x=>x.action==='SELL'||x.action==='REPROCESS').length} valued, ${results.filter(x=>x.action==='NO_BUY').length} without sufficient buy orders, ${results.filter(x=>x.action==='REVIEW').length} need review.${bad.length?' Invalid inventory lines: '+bad.join(', '):''}`;
+  $('status').textContent=`Finished: ${results.filter(x=>x.action==='SELL'||x.action==='REPROCESS').length} valued, ${results.filter(x=>x.action==='NO_BUY').length} without sufficient buy orders, ${results.filter(x=>x.action==='REVIEW').length} need review at ${context.hub.label}.${bad.length?' Invalid inventory lines: '+bad.join(', '):''}`;
    trackCompletedCalculation();
   await createShareSnapshot({automatic:true});
- }catch(e){$('status').textContent='Unable to calculate: '+e.message;render()}finally{valuingItems=false;btn.disabled=false;hideCalculationProgress();updateMarketInfo()}
+ }catch(e){$('status').textContent='Unable to calculate: '+e.message;render()}finally{valuingItems=false;lockMarketControls(false);hideCalculationProgress();updateMarketInfo()}
 }
 
 // The expandable material table is informational and never changes recommendations.
@@ -416,10 +506,10 @@ async function materialName(typeId){
 }
 async function showBreakdown(){
  if(valuingItems){$('breakdown-status').textContent='The material breakdown will be available when the calculation finishes.';return}
- const version=breakdownVersion;
+ const version=breakdownVersion,context=marketContext();
  if(breakdownLoaded===version)return;
  const body=$('breakdown-body'),status=$('breakdown-status');
- body.replaceChildren();status.textContent='Loading recovered materials and Jita buy-order values…';
+ body.replaceChildren();status.textContent='Loading recovered materials and '+context.hub.label+' buy-order values…';
  const materials=new Map();
  for(const item of results.filter(x=>x.action==='REPROCESS')){
   for(const m of item.recoveredMaterials||[]){materials.set(m.id,(materials.get(m.id)||0)+m.qty)}
@@ -428,9 +518,9 @@ async function showBreakdown(){
  const entries=[];
  for(const [id,qty] of materials){
   try{
-   const [name,value]=await Promise.all([materialName(id),price(id,qty)]);
+   const [name,value]=await Promise.all([materialName(id),price(id,qty,context)]);
    if(version!==breakdownVersion||!$('breakdown-details').open)return;
-   entries.push({name,qty,value,reason:value===null?'Insufficient Jita 4-4 buy-order volume':null});
+   entries.push({name,qty,value,reason:value===null?`Insufficient ${context.hub.label} buy-order volume`:null});
   }catch(e){
    if(version!==breakdownVersion||!$('breakdown-details').open)return;
    entries.push({name:await materialName(id),qty,value:null,reason:'Market lookup failed: '+e.message});
@@ -441,7 +531,7 @@ async function showBreakdown(){
  if(version!==breakdownVersion||!$('breakdown-details').open)return;
  const table=document.createElement('table');table.className='breakdown-table';
  const head=document.createElement('thead'),header=document.createElement('tr');
- for(const title of ['Material','Quantity','Jita buy value']){const th=document.createElement('th');th.textContent=title;header.append(th)}
+ for(const title of ['Material','Quantity',context.hub.label+' buy value']){const th=document.createElement('th');th.textContent=title;header.append(th)}
  head.append(header);table.append(head);
  const tbody=document.createElement('tbody');
  for(const entry of entries){
@@ -459,7 +549,7 @@ async function showBreakdown(){
  total.textContent=(missing?'Verified partial material value: ':'Total material buy-order value: ')+isk(sum);
 
  const note=document.createElement('p');note.className='hint note';
- note.textContent='Combined quantities are valued against Jita 4-4 buy-order depth. This informational total can differ from the Summary, which values items individually. Leftover unreprocessed units are excluded.';
+ note.textContent=`Combined quantities are valued against ${context.hub.label} buy-order depth. This informational total can differ from the Summary, which values items individually. Leftover unreprocessed units are excluded.`;
  body.replaceChildren(table,total,note);
  status.textContent=missing?`${entries.length} material types · ${missing} unavailable; total is partial.`:`${entries.length} material types · all combined quantities valued.`;
  breakdownLoaded=version;
@@ -498,12 +588,13 @@ function setupReprocessingGuides(){
  $('tax').addEventListener('input',()=>{message.textContent='';standing.value=''});
 }
 setupReprocessingGuides();
+setupMarketHubs();
 $('go').addEventListener('click',calculate);$('search').addEventListener('input',render);
 $('copysell').addEventListener('click',()=>copyList('SELL'));$('copyrep').addEventListener('click',()=>copyList('REPROCESS'));
 $('export').addEventListener('click',()=>{
- const q=s=>'"'+String(s??'').replaceAll('"','""')+'"';const lines=['Item,Quantity,Action,Sell ISK,Reprocess + Leftovers ISK,Best ISK,Reprocess Quantity,Remaining Quantity,Reason'];
- for(const r of [...results].sort(sort))lines.push([q(r.name),r.qty,r.action,r.sell??'',r.rep??'',r.best??'',r.meltQty??'',r.remainder??'',q(r.reason||r.buyStatus)].join(','));
- const url=URL.createObjectURL(new Blob([lines.join('\r\n')],{type:'text/csv'})),a=document.createElement('a');a.href=url;a.download='eve-sell-reprocess.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+ const q=s=>'"'+String(s??'').replaceAll('"','""')+'"';const lines=['Item,Quantity,Action,Sell ISK,Reprocess + Leftovers ISK,Best ISK,Reprocess Quantity,Remaining Quantity,Reason,Market Station'];
+ for(const r of [...results].sort(sort))lines.push([q(r.name),r.qty,r.action,r.sell??'',r.rep??'',r.best??'',r.meltQty??'',r.remainder??'',q(r.reason||r.buyStatus),q(marketHub().stationName)].join(','));
+ const url=URL.createObjectURL(new Blob([lines.join('\r\n')],{type:'text/csv'})),a=document.createElement('a');a.href=url;a.download='eve-sell-reprocess-'+activeMarketHubKey+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
   trackUsage('csv_export');
 });loadData();
 
@@ -584,7 +675,7 @@ function snapshotMessage(message){const el=$('share-status');el.hidden=false;el.
 function snapshotNotice(when){
  let el=$('snapshot-notice');if(!el){el=document.createElement('div');el.id='snapshot-notice';el.className='snapshot-notice';
  const inventory=$('inventory').closest('.panel');inventory.parentNode.insertBefore(el,inventory);}
- el.textContent=`FROZEN RESULTS SNAPSHOT · Created ${new Date(when).toLocaleString('en-GB')}. Prices and recommendations are saved from the original calculation; they are not refreshed. Click Calculate to recalculate with current market data.`;
+ el.textContent=`FROZEN RESULTS SNAPSHOT · ${marketHub().label} · Created ${new Date(when).toLocaleString('en-GB')}. Prices and recommendations are saved from the original calculation; they are not refreshed. Click Calculate to recalculate with current market data.`;
 }
 function clearSnapshotAddress(){
  const url=new URL(location.href);
@@ -601,7 +692,7 @@ async function createShareSnapshot({automatic=false}={}){
   const details=$('breakdown-details');const wasOpen=details.open;snapshotBuildingBreakdown=true;details.open=true;
   try{await showBreakdown()}finally{if(automatic)details.open=wasOpen;snapshotBuildingBreakdown=false}
   if(breakdownLoaded!==breakdownVersion)throw Error('The material breakdown could not finish loading. Please try again.');
-  const data={v:1,created:new Date().toISOString(),inventory:$('inventory').value,
+  const data={v:1,marketHub:activeMarketHubKey,created:new Date().toISOString(),inventory:$('inventory').value,
    yield:$('yield').value,tax:$('tax').value,results,
    status:$('status').textContent,breakdownStatus:$('breakdown-status').textContent,
    breakdownHTML:$('breakdown-body').innerHTML,
@@ -624,6 +715,12 @@ async function createShareSnapshot({automatic=false}={}){
 function applyShareSnapshot(data){
  hideCalculationProgress();
  if(data.v!==1||!Array.isArray(data.results)||typeof data.inventory!=='string'||!data.created)throw Error('Invalid snapshot format');
+  // Every older snapshot was valued at Jita; only absent hub metadata falls back to Jita.
+  const savedHub=data.marketHub===undefined?'jita':data.marketHub;
+  if(!isMarketHub(savedHub))throw Error('Unknown trade hub in snapshot');
+  activateMarketHub(savedHub);resetMarketActivity();
+  marketInfo.frozen=true;marketInfo.lastFetched=data.marketFetched||null;
+  $('navy-standing').value='';$('standing-message').textContent='';updateMarketInfo();
   $('inventory').value=data.inventory;$('yield').value=data.yield;$('tax').value=data.tax;
   results=data.results;render();
   const savedStatus=data.status||'Frozen calculation restored.';
@@ -651,7 +748,8 @@ function applyShareSnapshot(data){
 async function restoreShareSnapshot(){
  const id=new URL(location.href).searchParams.get('s');
  const fragment=location.hash.slice(1);
- if(!id&&!fragment.startsWith(snapshotPrefix))return;
+ if(!id&&!fragment.startsWith(snapshotPrefix)){lockMarketControls(false);return}
+ lockMarketControls(true);
  snapshotMessage('Loading frozen snapshot…');
  try{
   let data;
@@ -662,7 +760,7 @@ async function restoreShareSnapshot(){
    data=await response.json();
   }else data=await decodeSnapshot(fragment.slice(snapshotPrefix.length));
   applyShareSnapshot(data);
- }catch(e){snapshotMessage('This snapshot link could not be opened: '+e.message)}
+ }catch(e){snapshotMessage('This snapshot link could not be opened: '+e.message)}finally{lockMarketControls(false)}
 }
 restoreShareSnapshot();
 
