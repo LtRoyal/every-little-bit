@@ -556,7 +556,7 @@ button,input,textarea,select,option,optgroup,input::file-selector-button,.creato
 :root[data-hub-theme="hek"]{--hub-page:#180F0E;--hub-panel:#2D201E;--hub-field:#1C1413;--hub-line:#593E39;--hub-fine-line:#503834;--hub-input-line:#78534C;--hub-fine-input-line:#644740;--hub-hover-line:#80584E;--hub-hover:#392825;--hub-surface-raised:#392723;--hub-side-card:#32231F;--hub-muted-line:#76564F;--hub-card-line:#6F5149;--hub-accent-line:#895343;--hub-bright-line:#9A604C;--hub-gradient-mid:#573D35;--hub-gradient-start:#432D29;--hub-gradient-bright:#704B42;--hub-gradient-end:#3A2723;--hub-notice-surface:#342622;--hub-secondary-button:#54372F;--hub-secondary-button-line:#A27C70;--hub-secondary-button-hover:#714A40;--hub-action:#8A4939;--hub-action-hover:#A85A46;--hub-default-button:#703C31}
 /* Keep artwork and brand at equal row heights; selector takes the
    place of the decorative, baked-in market/yield line. */
-.hub-header{margin:0 0 14px;display:grid;grid-template-columns:minmax(0,42.5fr) minmax(0,57.5fr);align-items:center;gap:0}
+.hub-header{margin:0 0 14px;display:grid;grid-template-columns:minmax(0,47fr) minmax(0,53fr);align-items:center;gap:0}
 .hub-left{grid-column:1;grid-row:1;position:relative;min-width:0;width:100%;aspect-ratio:510/200;display:flex;align-items:center;justify-content:center;container-type:inline-size;container-name:hub-artwork}
 .hub-art{width:100%;height:auto;display:block;object-fit:contain}
 /* Hide only the tagline, leaving the original transparent PNGs unmodified. */
@@ -595,9 +595,9 @@ button,input,textarea,select,option,optgroup,input::file-selector-button,.creato
 #hub-theme-select option[value="jita"]{color:#65C3D8}
 #hub-theme-select option[value="amarr"]{color:#D9B66D}
 #hub-theme-select option[value="dodixie"]{color:#76CDA1}
-/* Remove the outer focus ring without removing the accessible keyboard state. */
-#hub-theme-select:focus{outline:none;box-shadow:none}
-#hub-theme-select:focus-visible{border-color:var(--hub-select-text,#65C3D8)}
+/* Keep the normal border on click; keyboard focus uses a lighter fill instead. */
+#hub-theme-select:focus,#hub-theme-select:active{outline:none;box-shadow:none;border-color:var(--hub-fine-line,#354453)}
+#hub-theme-select:focus-visible{background:var(--hub-surface-raised,#1B2C40);border-color:var(--hub-fine-line,#354453);outline:none;box-shadow:none}
 @container hub-artwork (max-width:435px){
  :root[data-hub-theme="jita"] .hub-left{--jita-control-height:22px}
  :root[data-hub-theme="jita"] #hub-theme-select{padding-top:2px;padding-bottom:2px;font-size:clamp(.61rem,2.4cqi,.78rem)}
