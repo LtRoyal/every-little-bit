@@ -1,12 +1,12 @@
 'use strict';
 const $=id=>document.getElementById(id);
-// Public ESI region IDs and exact NPC station location IDs. The regional
-// order book is always filtered down to the chosen station.
+// Public ESI region, hub system and exact station IDs. Only buy orders
+// that can be filled from the chosen station are eligible.
 const MARKET_HUBS=Object.freeze({
- jita:Object.freeze({key:'jita',label:'Jita 4-4',stationName:'Jita IV - Moon 4 - Caldari Navy Assembly Plant',stationId:60003760,regionId:10000002,regionName:'The Forge',corporation:'Caldari Navy',faction:'Caldari Faction'}),
- amarr:Object.freeze({key:'amarr',label:'Amarr VIII (Oris)',stationName:'Amarr VIII (Oris) - Emperor Family Academy',stationId:60008494,regionId:10000043,regionName:'Domain',corporation:'Emperor Family',faction:'Amarr Faction'}),
- dodixie:Object.freeze({key:'dodixie',label:'Dodixie IX-20',stationName:'Dodixie IX - Moon 20 - Federation Navy Assembly Plant',stationId:60011866,regionId:10000032,regionName:'Sinq Laison',corporation:'Federation Navy',faction:'Gallente Faction'}),
- hek:Object.freeze({key:'hek',label:'Hek VIII-12',stationName:'Hek VIII - Moon 12 - Boundless Creation Factory',stationId:60005686,regionId:10000042,regionName:'Metropolis',corporation:'Boundless Creation',faction:'Minmatar Faction'})
+ jita:Object.freeze({key:'jita',label:'Jita 4-4',stationName:'Jita IV - Moon 4 - Caldari Navy Assembly Plant',stationId:60003760,systemId:30000142,regionId:10000002,regionName:'The Forge',corporation:'Caldari Navy',faction:'Caldari Faction'}),
+ amarr:Object.freeze({key:'amarr',label:'Amarr VIII (Oris)',stationName:'Amarr VIII (Oris) - Emperor Family Academy',stationId:60008494,systemId:30002187,regionId:10000043,regionName:'Domain',corporation:'Emperor Family',faction:'Amarr Faction'}),
+ dodixie:Object.freeze({key:'dodixie',label:'Dodixie IX-20',stationName:'Dodixie IX - Moon 20 - Federation Navy Assembly Plant',stationId:60011866,systemId:30002659,regionId:10000032,regionName:'Sinq Laison',corporation:'Federation Navy',faction:'Gallente Faction'}),
+ hek:Object.freeze({key:'hek',label:'Hek VIII-12',stationName:'Hek VIII - Moon 12 - Boundless Creation Factory',stationId:60005686,systemId:30002053,regionId:10000042,regionName:'Metropolis',corporation:'Boundless Creation',faction:'Minmatar Faction'})
 });
 let activeMarketHubKey='jita',marketEpoch=0;
 const isMarketHub=key=>typeof key==='string'&&Object.prototype.hasOwnProperty.call(MARKET_HUBS,key);
@@ -34,7 +34,7 @@ function noteMarketFetchTime(when){
 }
 function updateMarketLabels(){
  const hub=marketHub();
- $('hub-preview-note').textContent='Market data: '+hub.label+' station buy orders.';
+ $('hub-preview-note').textContent='Market data: '+hub.label+' — buy orders fillable from this station.';
  $('tax-station').textContent=hub.label;
  $('tax-corporation').textContent=hub.corporation;
  $('standing-corporation').textContent=hub.corporation;
@@ -83,7 +83,7 @@ function updateMarketInfo(){
  let el=$('marketDataInfo');
  if(!el){el=document.createElement('p');el.id='marketDataInfo';el.className='hint note';el.style.cssText='line-height:1.6;margin:10px 0;white-space:pre-line';$('dataStatus').insertAdjacentElement('afterend',el)}
  const cache=marketInfo.frozen?'No live market orders requested while viewing this snapshot.':(marketInfo.requests||marketInfo.reused)?`${marketInfo.requests} market API request(s); ${marketInfo.reused} cached result(s) reused in this calculation.`:'No market orders requested yet.';
- el.textContent=`Market source: Fenris Creations (formerly CCP Games) EVE ESI — ${marketHub().regionName}, ${marketHub().stationName} station buy orders.\nLast market request: ${marketTime(marketInfo.lastFetched)}.\nReprocessing recipe file generated: ${marketInfo.recipeGenerated||'Unknown'}.\n${cache} Retrieval time is not the time Fenris Creations last changed prices; ESI data may be cached.`;
+ el.textContent=`Market source: Fenris Creations (formerly CCP Games) EVE ESI — ${marketHub().regionName}, ${marketHub().stationName} — buy orders fillable from this station.\nLast market request: ${marketTime(marketInfo.lastFetched)}.\nReprocessing recipe file generated: ${marketInfo.recipeGenerated||'Unknown'}.\n${cache} Retrieval time is not the time Fenris Creations last changed prices; ESI data may be cached.`;
  if(marketInfo.frozen)el.textContent+='\nFrozen snapshot — prices have not been refreshed.';
 }
 updateMarketInfo();
@@ -192,6 +192,40 @@ async function resolveTypeId(name){
  typeIdCache.set(key,job);
  try{return await job}catch(e){typeIdCache.delete(key);throw e}
 }
+// A buy order may be placed in another station/system yet still be
+// executable at our selected NPC station. Each order has its own range.
+// Cache route distances for the session, shared across all items/materials.
+// The API supplies a shortest system-to-system route (number of gates).
+const jumpDistanceCache=new Map();
+async function jumpDistance(from,to){
+ if(from===to)return 0;
+ const key=[from,to].sort((a,b)=>a-b).join(':');
+ if(jumpDistanceCache.has(key))return jumpDistanceCache.get(key);
+ const job=(async()=>{
+  const {response,data}=await fetchEsi(`https://esi.evetech.net/latest/route/${from}/${to}/?flag=shortest`);
+  if(!response.ok)throw Error('Unable to verify buy-order range (ESI route '+response.status+')');
+  if(!Array.isArray(data)||data.length<2||data[0]!==from||data[data.length-1]!==to||!data.every(Number.isSafeInteger))throw Error('Invalid ESI route; buy-order range unverified');
+  return data.length-1;
+ })();
+ jumpDistanceCache.set(key,job);
+ try{return await job}catch(e){jumpDistanceCache.delete(key);throw e}
+}
+async function orderReachable(o,hub){
+ if(o.location_id===hub.stationId)return true;
+ const range=String(o.range??'').toLowerCase();
+ if(range==='station')return false;
+ // All origins came from this hub's regional ESI endpoint.
+ if(range==='region')return true;
+ if(!Number.isSafeInteger(o.system_id)||o.system_id<=0)throw Error('Buy-order system missing; range unverified');
+ if(range==='solarsystem')return o.system_id===hub.systemId;
+ if(!/^(1|2|3|4|5|10|20|30|40)$/.test(range))throw Error('Unknown buy-order range; valuation unverified');
+ return await jumpDistance(hub.systemId,o.system_id)<=Number(range);
+}
+async function eligibleOrders(data,hub){
+ const candidates=data.filter(o=>o.is_buy_order===true&&o.volume_remain>0);
+ const eligible=await Promise.all(candidates.map(o=>orderReachable(o,hub)));
+ return candidates.filter((o,i)=>eligible[i]);
+}
 async function getOrders(typeId,context=marketContext()){
  const {hub,epoch}=context;
  // Each station has its own buy-order cache, even if an item exists everywhere.
@@ -223,16 +257,18 @@ async function getOrders(typeId,context=marketContext()){
    });
    if(!response.ok)throw Error(`ESI error ${response.status} for type ${typeId} at ${hub.label}`);
    if(!Array.isArray(data))throw Error('Unexpected ESI response');
-   all.push(...data.filter(o=>o.location_id===hub.stationId&&o.is_buy_order===true&&o.volume_remain>0));
+   all.push(...data);
    const pages=Number(response.headers.get('x-pages')||1);if(page>=pages)break;
    if(page===100)throw Error('Too many market pages; cannot verify full buy-order depth');
-  }return all.sort((a,b)=>b.price-a.price);
+  }
+  // Filter after fetching all pages; route checks use the same bounded ESI queue.
+  return (await eligibleOrders(all,hub)).sort((a,b)=>b.price-a.price);
  })();
  entry.promise=job;ordersCache.set(key,entry);
  try{return await job}catch(e){if(ordersCache.get(key)===entry)ordersCache.delete(key);throw e}
  finally{entry.pending=false}
 }
-function fillValue(orders,qty){let left=qty,total=0;for(const o of orders){if(left<=0)break;const take=Math.min(left,o.volume_remain);total+=take*o.price;left-=take}return left===0?total:null}
+function fillValue(orders,qty){let left=qty,total=0;for(const o of orders){if(left<=0)break;const take=Math.min(left,o.volume_remain);if(take<Math.min(o.min_volume||1,o.volume_remain))continue;total+=take*o.price;left-=take}return left===0?total:null}
 async function price(typeId,qty,context=marketContext()){return fillValue(await getOrders(typeId,context),qty)}
 async function buyOrderStatus(typeId,qty,context=marketContext()){const orders=await getOrders(typeId,context);const available=orders.reduce((sum,o)=>sum+o.volume_remain,0);return available===0?`No ${context.hub.label} buy orders available`:`Insufficient ${context.hub.label} buy-order volume (${available.toLocaleString('en-GB')} available for ${qty.toLocaleString('en-GB')} units)`;}
 function makeRow(item){
@@ -375,7 +411,7 @@ function ensureCalculationProgress(){
  #elb-nobuy-toggle:focus-visible{outline:2px solid #FFAB68;outline-offset:5px;border-radius:4px}
  `;document.head.append(style);
  panel=document.createElement('div');panel.id='elb-progress';panel.hidden=true;panel.setAttribute('role','group');panel.setAttribute('aria-label','Calculation progress');
- panel.innerHTML='<div class="elb-progress-title">Calculating your loot’s value…</div><div class="elb-progress-description">Larger inventories may take a little longer to process. Every Little Bit is checking station buy orders and reprocessing values to help you get the most ISK from your loot.</div><div class="elb-progress-track" role="progressbar" aria-label="Items checked" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="elb-progress-fill"></div></div><div class="elb-progress-count">0 / 0 items checked</div>';
+ panel.innerHTML='<div class="elb-progress-title">Calculating your loot’s value…</div><div class="elb-progress-description">Larger inventories may take a little longer to process. Every Little Bit is checking buy orders fillable at the selected station and reprocessing values to help you get the most ISK from your loot.</div><div class="elb-progress-track" role="progressbar" aria-label="Items checked" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="elb-progress-fill"></div></div><div class="elb-progress-count">0 / 0 items checked</div>';
  $('status').insertAdjacentElement('beforebegin',panel);return panel;
 }
 function setCalculationProgress(done,total){
@@ -677,7 +713,7 @@ function snapshotMessage(message){const el=$('share-status');el.hidden=false;el.
 function snapshotNotice(when){
  let el=$('snapshot-notice');if(!el){el=document.createElement('div');el.id='snapshot-notice';el.className='snapshot-notice';
  const inventory=$('inventory').closest('.panel');inventory.parentNode.insertBefore(el,inventory);}
- el.textContent=`FROZEN RESULTS SNAPSHOT · ${marketHub().label} · Created ${new Date(when).toLocaleString('en-GB')}. Prices and recommendations are saved from the original calculation; they are not refreshed. Click Calculate to recalculate with current market data.`;
+ el.textContent=`FROZEN RESULTS SNAPSHOT · ${marketHub().label} · Created ${new Date(when).toLocaleString('en-GB')}. Prices and recommendations are saved from the original calculation; they are not refreshed. Saved values may predate the buy-order range correction. Click Calculate before selling or reprocessing.`;
 }
 function clearSnapshotAddress(){
  const url=new URL(location.href);

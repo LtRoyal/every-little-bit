@@ -1,24 +1,73 @@
-EVERY LITTLE BIT 3.0 — BETA REFINEMENT UPDATE
+EVERY LITTLE BIT 3.0 — OFFICIAL RELEASE
 
-1. Back up your current beta.html.
-2. Extract this ZIP and replace beta.html in the same GitHub Pages repository folder as the existing beta.html.
-3. Commit the change and wait for GitHub Pages to deploy.
-4. Open the existing /beta.html URL and hard-refresh (Ctrl+F5).
+Deploy this package to replace the beta and any previous release ZIP.
+Back up the current website. Upload and replace the five website files:
+  index.html
+  beta.html
+  elb-market.js
+  legacy.html
+  legacy-app.js
 
-Leave your public index.html, eve-data.json, legacy.html, legacy-app.js,
-elb-market.js and other assets/workflows unchanged. This update embeds
-the same market engine as the previous working beta and uses the recipe
-file already in the repository. The classic calculator remains available
-via its existing URL and old shared snapshots.
+Keep the existing eve-data.json, app.js, assets, domain configuration,
+GitHub Actions workflows and Cloudflare Worker unchanged. Do not upload
+this instruction file unless you specifically want it in your repository.
+The beta URL redirects to the public homepage, as in the earlier release.
+New share links retain the 3.0 viewer. Legacy frozen snapshots are still
+readable, but both viewers now advise recalculating before acting.
 
-This includes the latest interface refinements, sidebars, favicon,
-inventory focus styling, scroll behavior, compact results, boot animation,
-bug-report UI and removal of the classic-calculator link. The Spotlight
-application form uses the original Worker submission handler. No new
-backend deployment is needed.
+NEW WARNING INTERFACE
+Market Verification Required identifies items with no station-origin orders,
+insufficient station-origin volume, or materially higher reachable ranged
+orders. No Buy Orders Available lists items with no sufficient eligible buy
+orders. Both panels and their Value Comparison navigation buttons are hidden
+when empty. Buttons show affected item counts and scroll to their panel.
+Burnt-orange hazard stripes, clipped corners and hover icon pulses match
+the approved preview. Reduced-motion preferences are respected. Existing
+review status remains separate for incomplete market data.
 
-Test on the hosted beta: all four hubs, a real inventory, copy/share,
-purge, bug report, both application buttons and sidebar scrolling.
-JavaScript syntax checks passed; the embedded market engine is identical
-to the previous beta and the existing mocked engine and adapter tests
-passed. Full browser and live Worker/ESI requests were not verified here.
+ROOT CAUSE
+The old engine only included buy orders whose location ID equalled the
+selected station ID. A ranged buy order issued elsewhere may be filled
+while docked at the selected station, without hauling the item.
+For Nestor (type ID 33472), observed ESI orders on 1 Jan 2027:
+- Best Jita IV-4-originating order: 91,670,000 ISK.
+- Nearby system 30000144 order: 819,800,000 ISK, one-jump range, min 1.
+- ESI shortest path: [30000142, 30000144], one jump from Jita.
+These are observed order-book values, not guaranteed future prices.
+
+THE FIX
+The regional market endpoint is still used for the chosen hub.
+Station-only orders at other stations are excluded. Same-system, region
+and numeric jump-range orders count only if they can be fulfilled from
+the hub. The shortest-route lookup uses ESI itself and caches distances
+across all item and material prices for the browser session. Route lookup
+errors flag affected items for review rather than underprice them.
+The reprocessing recipe file, formula, styling and hub choices are unchanged.
+
+TEST RESULTS
+Reproduced Nestor's erroneous REPROCESS decision using actual observed
+order prices and simulated mineral prices, with the existing real recipe.
+Before: sell 91,670,000, reprocess 127,275,750, REPROCESS.
+After:  sell 819,800,000, reprocess 127,275,750, SELL.
+The reprocessing value in this regression is simulated, not a live appraisal.
+Passed 8 representative ship types across all 4 hubs (simulated order books),
+station/system/region/jump eligibility, out-of-range exclusion,
+minimum order volume, multiple pages, multiple units, failed route lookup
+and retry, shared-route caching, normal module/ammo and missing-buy handling,
+previous valuation and UI adapter regression suites, JS syntax and ZIP checks.
+The same order eligibility and volume handling are used in the legacy viewer.
+Additional checks passed: warning counts and visibility, both navigation
+targets, hub-specific warning text, clearing, share payload and public URL,
+beta redirect preserving query and hash. Tested using mocked DOM and market
+responses; not a live browser rendering test.
+Not verified: live browser calculation on the newly deployed package,
+actual current order prices for every ship, live snapshot/Worker round-trip.
+
+AFTER DEPLOYMENT
+Wait for GitHub Pages, then Ctrl+F5 or use a private browser window.
+Paste one Nestor in Jita, select appropriate skills/standings, calculate.
+Compare with the in-game immediate sale quote (including ranged orders).
+Expect SELL if reachable buy orders are still worth more than materials.
+Test another hub and an ordinary item. Verify warnings are hidden when
+not needed, and the warning buttons scroll to matching panels when present. Use the share button and open the
+new snapshot link in a separate window to verify correct totals/3.0 viewer.

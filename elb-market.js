@@ -1,12 +1,12 @@
 "use strict";
 window.ELBMarket=(()=>{
-// Public ESI region IDs and exact NPC station location IDs. The regional
-// order book is always filtered down to the chosen station.
+// Public ESI region, hub system and exact station IDs. Only buy orders
+// that can be filled from the chosen station are eligible.
 const MARKET_HUBS=Object.freeze({
- jita:Object.freeze({key:'jita',label:'Jita 4-4',stationName:'Jita IV - Moon 4 - Caldari Navy Assembly Plant',stationId:60003760,regionId:10000002,regionName:'The Forge',corporation:'Caldari Navy',faction:'Caldari Faction'}),
- amarr:Object.freeze({key:'amarr',label:'Amarr VIII (Oris)',stationName:'Amarr VIII (Oris) - Emperor Family Academy',stationId:60008494,regionId:10000043,regionName:'Domain',corporation:'Emperor Family',faction:'Amarr Faction'}),
- dodixie:Object.freeze({key:'dodixie',label:'Dodixie IX-20',stationName:'Dodixie IX - Moon 20 - Federation Navy Assembly Plant',stationId:60011866,regionId:10000032,regionName:'Sinq Laison',corporation:'Federation Navy',faction:'Gallente Faction'}),
- hek:Object.freeze({key:'hek',label:'Hek VIII-12',stationName:'Hek VIII - Moon 12 - Boundless Creation Factory',stationId:60005686,regionId:10000042,regionName:'Metropolis',corporation:'Boundless Creation',faction:'Minmatar Faction'})
+ jita:Object.freeze({key:'jita',label:'Jita 4-4',stationName:'Jita IV - Moon 4 - Caldari Navy Assembly Plant',stationId:60003760,systemId:30000142,regionId:10000002,regionName:'The Forge',corporation:'Caldari Navy',faction:'Caldari Faction'}),
+ amarr:Object.freeze({key:'amarr',label:'Amarr VIII (Oris)',stationName:'Amarr VIII (Oris) - Emperor Family Academy',stationId:60008494,systemId:30002187,regionId:10000043,regionName:'Domain',corporation:'Emperor Family',faction:'Amarr Faction'}),
+ dodixie:Object.freeze({key:'dodixie',label:'Dodixie IX-20',stationName:'Dodixie IX - Moon 20 - Federation Navy Assembly Plant',stationId:60011866,systemId:30002659,regionId:10000032,regionName:'Sinq Laison',corporation:'Federation Navy',faction:'Gallente Faction'}),
+ hek:Object.freeze({key:'hek',label:'Hek VIII-12',stationName:'Hek VIII - Moon 12 - Boundless Creation Factory',stationId:60005686,systemId:30002053,regionId:10000042,regionName:'Metropolis',corporation:'Boundless Creation',faction:'Minmatar Faction'})
 });
 let activeMarketHubKey='jita',marketEpoch=0;
 const isMarketHub=key=>typeof key==='string'&&Object.prototype.hasOwnProperty.call(MARKET_HUBS,key);
@@ -119,6 +119,40 @@ async function resolveTypeId(name){
  typeIdCache.set(key,job);
  try{return await job}catch(e){typeIdCache.delete(key);throw e}
 }
+// A buy order may be placed in another station/system yet still be
+// executable at our selected NPC station. Each order has its own range.
+// Cache route distances for the session, shared across all items/materials.
+// The API supplies a shortest system-to-system route (number of gates).
+const jumpDistanceCache=new Map();
+async function jumpDistance(from,to){
+ if(from===to)return 0;
+ const key=[from,to].sort((a,b)=>a-b).join(':');
+ if(jumpDistanceCache.has(key))return jumpDistanceCache.get(key);
+ const job=(async()=>{
+  const {response,data}=await fetchEsi(`https://esi.evetech.net/latest/route/${from}/${to}/?flag=shortest`);
+  if(!response.ok)throw Error('Unable to verify buy-order range (ESI route '+response.status+')');
+  if(!Array.isArray(data)||data.length<2||data[0]!==from||data[data.length-1]!==to||!data.every(Number.isSafeInteger))throw Error('Invalid ESI route; buy-order range unverified');
+  return data.length-1;
+ })();
+ jumpDistanceCache.set(key,job);
+ try{return await job}catch(e){jumpDistanceCache.delete(key);throw e}
+}
+async function orderReachable(o,hub){
+ if(o.location_id===hub.stationId)return true;
+ const range=String(o.range??'').toLowerCase();
+ if(range==='station')return false;
+ // All origins came from this hub's regional ESI endpoint.
+ if(range==='region')return true;
+ if(!Number.isSafeInteger(o.system_id)||o.system_id<=0)throw Error('Buy-order system missing; range unverified');
+ if(range==='solarsystem')return o.system_id===hub.systemId;
+ if(!/^(1|2|3|4|5|10|20|30|40)$/.test(range))throw Error('Unknown buy-order range; valuation unverified');
+ return await jumpDistance(hub.systemId,o.system_id)<=Number(range);
+}
+async function eligibleOrders(data,hub){
+ const candidates=data.filter(o=>o.is_buy_order===true&&o.volume_remain>0);
+ const eligible=await Promise.all(candidates.map(o=>orderReachable(o,hub)));
+ return candidates.filter((o,i)=>eligible[i]);
+}
 async function getOrders(typeId,context=marketContext()){
  const {hub,epoch}=context;
  // Each station has its own buy-order cache, even if an item exists everywhere.
@@ -150,10 +184,12 @@ async function getOrders(typeId,context=marketContext()){
    });
    if(!response.ok)throw Error(`ESI error ${response.status} for type ${typeId} at ${hub.label}`);
    if(!Array.isArray(data))throw Error('Unexpected ESI response');
-   all.push(...data.filter(o=>o.location_id===hub.stationId&&o.is_buy_order===true&&o.volume_remain>0));
+   all.push(...data);
    const pages=Number(response.headers.get('x-pages')||1);if(page>=pages)break;
    if(page===100)throw Error('Too many market pages; cannot verify full buy-order depth');
-  }return all.sort((a,b)=>b.price-a.price);
+  }
+  // Filter after fetching all pages; route checks use the same bounded ESI queue.
+  return (await eligibleOrders(all,hub)).sort((a,b)=>b.price-a.price);
  })();
  entry.promise=job;ordersCache.set(key,entry);
  try{return await job}catch(e){if(ordersCache.get(key)===entry)ordersCache.delete(key);throw e}
@@ -162,12 +198,29 @@ async function getOrders(typeId,context=marketContext()){
 function fillValue(orders,qty){let left=qty,total=0;for(const o of orders){if(left<=0)break;const take=Math.min(left,o.volume_remain);if(take<Math.min(o.min_volume||1,o.volume_remain))continue;total+=take*o.price;left-=take}return left===0?total:null}
 async function price(typeId,qty,context=marketContext()){return fillValue(await getOrders(typeId,context),qty)}
 async function buyOrderStatus(typeId,qty,context=marketContext()){const orders=await getOrders(typeId,context);const available=orders.reduce((sum,o)=>sum+o.volume_remain,0);return available===0?`No ${context.hub.label} buy orders available`:`Insufficient usable ${context.hub.label} buy-order volume (${available.toLocaleString('en-GB')} available for ${qty.toLocaleString('en-GB')} units)`;}
+// Distinguish order origin from the station where it can be filled.
+// Use the very same eligible order book and volume rules for both estimates.
+async function itemSaleQuote(typeId,qty,context){
+ const orders=await getOrders(typeId,context);
+ const local=orders.filter(o=>o.location_id===context.hub.stationId);
+ return {sell:fillValue(orders,qty),localSell:fillValue(local,qty),localCount:local.length};
+}
+function withMarketWarning(item,quote,rep=null){
+ if(quote.sell===null)return item; // Existing no-buy panel handles this case.
+ const {sell,localSell,localCount}=quote;
+ let code=null;
+ if(!localCount)code='NO_LOCAL_ORDERS';
+ else if(localSell===null)code='INSUFFICIENT_LOCAL_VOLUME';
+ else if(sell>localSell&&(sell>=localSell*1.10||(Number.isFinite(rep)&&rep>localSell&&rep<=sell)))code='HIGHER_RANGED_VALUE';
+ return code?{...item,marketWarning:{code,localSell,reachableSell:sell}}:item;
+}
 async function evaluateItem(item,y,t,context=marketContext()){
    const def=dataset[item.name.toLowerCase()];
     if(!def){
      try{
       const typeId=await resolveTypeId(item.name);
-      const sell=await price(typeId,item.qty,context);
+      const quote=await itemSaleQuote(typeId,item.qty,context),sell=quote.sell;
+      item=withMarketWarning(item,quote);
       if(sell!==null)return {...item,action:'SELL',sell,best:sell,sellOnly:true,meltValue:null,meltValuationComplete:false};
       else return {...item,action:'NO_BUY',sell:null,sellOnly:true,buyStatus:await buyOrderStatus(typeId,item.qty,context),meltValue:null,meltValuationComplete:false};
      }catch(e){return {...item,action:'REVIEW',meltValue:null,meltValuationComplete:false,reason:'Missing recipe; item/market lookup failed: '+e.message}}
@@ -179,7 +232,8 @@ async function evaluateItem(item,y,t,context=marketContext()){
     const ammo=portion>1;
     const meltQty=Math.floor(item.qty/portion)*portion;
     const remainder=item.qty-meltQty;
-    const sell=await price(def.id,item.qty,context);
+    const quote=await itemSaleQuote(def.id,item.qty,context),sell=quote.sell;
+    item=withMarketWarning(item,quote);
     const leftoverValue=remainder?await price(def.id,remainder,context):0;
     let meltValue=0,failure=null;
     const recoveredMaterials=[];
@@ -206,6 +260,7 @@ async function evaluateItem(item,y,t,context=marketContext()){
     const meltValuationComplete=failure===null;
     if(remainder&&leftoverValue===null)failure=failure||`Insufficient ${context.hub.label} buy orders for remaining units`;
     const rep=failure?null:meltValue+leftoverValue;
+    item=withMarketWarning(item,quote,rep);
     const details={ammo,meltQty,remainder,meltValue,leftoverValue,meltValuationComplete,recoveredMaterials};
     if(failure){
      if(sell!==null)return {...item,...details,sell,best:sell,action:'SELL',reason:`Reprocessing comparison unavailable: ${failure}`};
