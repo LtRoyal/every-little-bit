@@ -1,0 +1,24 @@
+EVERY LITTLE BIT 3.0 — BETA REFINEMENT UPDATE
+
+1. Back up your current beta.html.
+2. Extract this ZIP and replace beta.html in the same GitHub Pages repository folder as the existing beta.html.
+3. Commit the change and wait for GitHub Pages to deploy.
+4. Open the existing /beta.html URL and hard-refresh (Ctrl+F5).
+
+Leave your public index.html, eve-data.json, legacy.html, legacy-app.js,
+elb-market.js and other assets/workflows unchanged. This update embeds
+the same market engine as the previous working beta and uses the recipe
+file already in the repository. The classic calculator remains available
+via its existing URL and old shared snapshots.
+
+This includes the latest interface refinements, sidebars, favicon,
+inventory focus styling, scroll behavior, compact results, boot animation,
+bug-report UI and removal of the classic-calculator link. The Spotlight
+application form uses the original Worker submission handler. No new
+backend deployment is needed.
+
+Test on the hosted beta: all four hubs, a real inventory, copy/share,
+purge, bug report, both application buttons and sidebar scrolling.
+JavaScript syntax checks passed; the embedded market engine is identical
+to the previous beta and the existing mocked engine and adapter tests
+passed. Full browser and live Worker/ESI requests were not verified here.
